@@ -1,0 +1,24 @@
+{% load static %}
+<aside class="app-sidebar" id="app-sidebar" data-sidebar aria-label="Primary navigation">
+  <a class="sidebar-brand" href="{% url 'accounts:home' %}" aria-label="Divine Daivik Diksha home">
+    <img class="sidebar-brand-logo" src="{% static 'images/dddd-logo.png' %}" alt="">
+    <span class="sidebar-brand-name">Divine Daivik Diksha</span>
+  </a>
+
+  <div class="sidebar-section-label">{{ user.get_role_display }} portal</div>
+  <nav>
+    <ul class="sidebar-nav">
+      {% for item in sidebar_items %}
+        <li>
+          <a class="sidebar-link{% if item.is_active %} is-active{% endif %}"
+             href="{{ item.url }}"{% if item.is_active %} aria-current="page"{% endif %}>
+            <i class="bi {{ item.icon }}" aria-hidden="true"></i>
+            <span>{{ item.label }}</span>
+          </a>
+        </li>
+      {% endfor %}
+    </ul>
+  </nav>
+
+  <div class="sidebar-footer">Divine Daivik Diksha</div>
+</aside>

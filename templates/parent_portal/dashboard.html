@@ -1,0 +1,495 @@
+
+{% extends "parent_base.html" %}
+{% load static %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/parent.css' %}">
+{% endblock %}
+
+{% block title %}Parent dashboard{% endblock %}
+{% block page_title %}Learning overview{% endblock %}
+
+{% block page_subtitle %}
+<p class="page-subtitle">
+    Today's sessions, teacher updates and your child's enrolled courses.
+</p>
+{% endblock %}
+
+{% block content %}
+
+<div class="parent-dashboard">
+
+    {% if has_children %}
+
+    <!-- Welcome panel -->
+    <section class="parent-welcome-panel">
+        <div>
+            <span class="parent-eyebrow">PARENT PORTAL</span>
+            <h2>Welcome, {{ user.first_name }}.</h2>
+            <p>
+                Stay connected with {{ selected_student.first_name }}'s learning journey.
+            </p>
+        </div>
+
+        {% if children|length > 1 %}
+        <form method="get" class="parent-child-switcher">
+            <label for="parentStudentSelect">Viewing child</label>
+
+            <select
+                id="parentStudentSelect"
+                name="student"
+                class="form-select"
+                onchange="this.form.submit()"
+            >
+                {% for child in children %}
+                <option
+                    value="{{ child.pk }}"
+                    {% if child.pk == selected_student.pk %}selected{% endif %}
+                >
+                    {{ child.first_name }} {{ child.last_name }}
+                </option>
+                {% endfor %}
+            </select>
+        </form>
+        {% else %}
+        <div class="parent-student-chip">
+            <span class="parent-student-avatar">
+                {{ selected_student.first_name|slice:":1" }}
+            </span>
+
+            <span>
+                <strong>
+                    {{ selected_student.first_name }} {{ selected_student.last_name }}
+                </strong>
+                <small>{{ selected_student.student_code }}</small>
+            </span>
+        </div>
+        {% endif %}
+    </section>
+
+    <!-- Navigation tabs -->
+    <nav class="parent-dashboard-tabs" aria-label="Parent dashboard sections">
+
+        <a
+            class="{% if active_tab == 'overview' %}is-active{% endif %}"
+            href="{% url 'accounts:parent_dashboard' %}?student={{ selected_student.pk }}"
+        >
+            <i class="bi bi-grid-1x2"></i>
+            Overview
+        </a>
+
+        <a
+            class="{% if active_tab == 'courses' %}is-active{% endif %}"
+            href="{% url 'accounts:parent_courses' %}?student={{ selected_student.pk }}"
+        >
+            <i class="bi bi-journal-bookmark"></i>
+            My enrolled courses
+            <span>{{ course_cards|length }}</span>
+        </a>
+
+        <a href="{% url 'billing:parent_fees' %}?student={{ selected_student.pk }}">
+            <i class="bi bi-wallet2"></i>
+            Fee
+        </a>
+
+    </nav>
+
+    <!-- OVERVIEW TAB -->
+    {% if active_tab == 'overview' %}
+
+    <section class="parent-section">
+
+        <div class="parent-section-heading">
+            <div>
+                <span class="parent-eyebrow">YOUR DAY</span>
+                <h2>Today's sessions</h2>
+                <p>
+                    Session reminders, attendance updates and resources uploaded today.
+                </p>
+            </div>
+
+            <span class="parent-date-pill">
+                <i class="bi bi-calendar3"></i>
+                {{ today|date:"D, d M Y" }}
+            </span>
+        </div>
+
+        <!-- Today's sessions -->
+        {% if today_sessions %}
+
+        <div class="parent-session-grid">
+
+            {% for session in today_sessions %}
+
+            <article class="parent-session-card">
+
+                <div class="parent-session-card-top">
+                    <div class="parent-course-icon">
+                        <i class="bi bi-journal-bookmark"></i>
+                    </div>
+
+                    <span class="parent-status parent-status--{% if session.status == 'COMPLETED' %}success{% elif session.status == 'STARTED' %}warning{% elif session.status == 'CANCELLED' or session.status == 'MISSED' %}danger{% else %}info{% endif %}">
+                        {{ session.get_status_display }}
+                    </span>
+                </div>
+
+                <h3>
+                    {{ session.timetable_slot.timetable.academic_mapping.subject.subject_name }}
+                </h3>
+
+                <p class="parent-session-teacher">
+                    {{ session.timetable_slot.timetable.academic_mapping.teacher.user.get_full_name }}
+                </p>
+
+                <div class="parent-session-time">
+                    <i class="bi bi-clock"></i>
+                    {{ session.start_time|time:"h:i A" }}
+                    –
+                    {{ session.end_time|time:"h:i A" }}
+                </div>
+
+                <!-- Attendance -->
+                {% if session.attendance %}
+
+                <div class="parent-attendance-line">
+                    <span>Attendance</span>
+
+                    {% if session.attendance.status == 'PRESENT' %}
+                    <span class="parent-status parent-status--success">
+                        Present
+                    </span>
+                    {% else %}
+                    <span class="parent-status parent-status--danger">
+                        Absent
+                    </span>
+                    {% endif %}
+                </div>
+
+                {% if session.attendance.notes %}
+                <div class="parent-update-box">
+                    <strong>
+                        <i class="bi bi-chat-left-text"></i>
+                        Attendance remark
+                    </strong>
+                    <p>{{ session.attendance.notes }}</p>
+                </div>
+                {% endif %}
+
+                {% else %}
+
+                <div class="parent-pending-note">
+                    <i class="bi bi-info-circle"></i>
+                    Attendance update will appear after the teacher records it.
+                </div>
+
+                {% endif %}
+
+                <!-- Teacher remarks -->
+                {% if session.teacher_remark %}
+
+                <div class="parent-update-box">
+                    <strong>
+                        <i class="bi bi-journal-text"></i>
+                        Teacher's session remark
+                    </strong>
+
+                    {% if session.teacher_remark.learning_summary %}
+                    <p>{{ session.teacher_remark.learning_summary }}</p>
+                    {% endif %}
+
+                    {% if session.teacher_remark.homework %}
+                    <p>
+                        <b>Homework:</b>
+                        {{ session.teacher_remark.homework }}
+                    </p>
+                    {% endif %}
+                </div>
+
+                {% endif %}
+
+                <!-- Session resources -->
+                {% with notes=session.uploaded_notes.all %}
+                {% if notes %}
+
+                <div class="parent-resource-list">
+                    <strong>
+                        <i class="bi bi-paperclip"></i>
+                        Session resources
+                    </strong>
+
+                    {% for note in notes %}
+                    <a
+                        href="{{ note.file.url }}"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                    >
+                        <i class="bi bi-file-earmark-arrow-down"></i>
+                        {{ note.description }}
+                    </a>
+                    {% endfor %}
+                </div>
+
+                {% endif %}
+                {% endwith %}
+
+                <!-- Meeting access -->
+                <div class="parent-session-meeting">
+
+                    {% if session.meeting_available %}
+
+                    <a
+                        href="{% url 'meetings:parent_classroom' session.pk %}"
+                        class="join-meeting-btn"
+                    >
+                        <i class="bi bi-camera-video"></i>
+                        Join Live Classroom
+                    </a>
+
+                    {% else %}
+
+                    <button
+                        type="button"
+                        class="join-meeting-btn disabled"
+                        disabled
+                    >
+                        <i class="bi bi-camera-video"></i>
+                        Join Class
+                    </button>
+
+                    {% endif %}
+
+                </div>
+
+            </article>
+
+            {% endfor %}
+
+        </div>
+
+        {% else %}
+
+        <div class="parent-empty-state">
+            <span><i class="bi bi-calendar-check"></i></span>
+            <h3>No sessions scheduled for today</h3>
+            <p>Any new session updates will appear here.</p>
+        </div>
+
+        {% endif %}
+
+    </section>
+
+    {% endif %}
+
+    <!-- COURSES TAB -->
+    {% if active_tab == 'courses' %}
+
+    <section class="parent-section" id="enrolled-courses">
+
+        <div class="parent-section-heading">
+            <div>
+                <span class="parent-eyebrow">LEARNING PROGRAMME</span>
+                <h2>My enrolled courses</h2>
+                <p>
+                    Open a course to view its sessions, teacher remarks,
+                    and uploaded resources.
+                </p>
+            </div>
+
+            <span class="parent-count-pill">
+                {{ course_cards|length }} enrolled
+            </span>
+        </div>
+
+        {% if course_cards %}
+
+        <div class="parent-course-grid">
+
+            {% for item in course_cards %}
+
+            <a
+                class="parent-course-card"
+                href="{% url 'accounts:parent_course_detail' mapping_pk=item.mapping.pk %}?student={{ selected_student.pk }}"
+            >
+
+                <div class="parent-course-card-top">
+                    <span class="parent-course-icon">
+                        <i class="bi bi-book-half"></i>
+                    </span>
+
+                    <span class="parent-course-open">
+                        <i class="bi bi-arrow-up-right"></i>
+                    </span>
+                </div>
+
+                <h3>{{ item.mapping.subject.subject_name }}</h3>
+
+                <p class="parent-session-teacher">
+                    {{ item.mapping.teacher.user.get_full_name }}
+                </p>
+
+                <div class="parent-course-facts">
+
+                    <span>
+                        <small>Attended</small>
+                        <strong>{{ item.present_count }}</strong>
+                    </span>
+
+                </div>
+
+                <!-- Resource count -->
+                <div class="course-resource-count">
+                    <i class="bi bi-paperclip"></i>
+                    {{ item.resource_count }} Resources
+                </div>
+
+                {% if item.next_session %}
+
+                <div class="parent-next-session">
+                    <i class="bi bi-calendar-event"></i>
+                    Next:
+                    {{ item.next_session.scheduled_date|date:"d M" }}
+                    ·
+                    {{ item.next_session.start_time|time:"h:i A" }}
+                </div>
+
+                {% if item.next_session.meeting_available %}
+                <span class="join-meeting-btn">
+                    <i class="bi bi-camera-video"></i>
+                    Join Class
+                </span>
+                {% else %}
+                <span class="join-meeting-btn disabled">
+                    <i class="bi bi-camera-video"></i>
+                    Join Class unavailable
+                </span>
+                {% endif %}
+
+                {% else %}
+
+                <div class="parent-next-session">
+                    No upcoming session scheduled
+                </div>
+
+                {% endif %}
+
+            </a>
+
+            {% endfor %}
+
+        </div>
+
+        {% else %}
+
+        <div class="parent-empty-state">
+            <span><i class="bi bi-journal-x"></i></span>
+            <h3>No active course mappings found</h3>
+            <p>
+                Your active subject enrolments will appear here once they are assigned.
+            </p>
+        </div>
+
+        {% endif %}
+
+    </section>
+
+    <!-- Recent activity -->
+    <section class="parent-section">
+
+        <div class="parent-section-heading">
+            <div>
+                <span class="parent-eyebrow">RECENT ACTIVITY</span>
+                <h2>Latest completed sessions</h2>
+                <p>Recent class records and teacher updates.</p>
+            </div>
+        </div>
+
+        {% if recent_sessions %}
+
+        <div class="parent-activity-list">
+
+            {% for session in recent_sessions %}
+
+            <div class="parent-activity-row">
+
+                <div class="parent-activity-date">
+                    <strong>{{ session.scheduled_date|date:"d" }}</strong>
+                    <small>{{ session.scheduled_date|date:"M" }}</small>
+                </div>
+
+                <div class="parent-activity-main">
+
+                    <strong>
+                        {{ session.timetable_slot.timetable.academic_mapping.subject.subject_name }}
+                    </strong>
+
+                    <small>
+                        {{ session.start_time|time:"h:i A" }}
+                        ·
+                        {{ session.timetable_slot.timetable.academic_mapping.teacher.user.get_full_name }}
+                    </small>
+
+                    {% if session.teacher_remark %}
+                    <p>
+                        {{ session.teacher_remark.learning_summary|truncatechars:150 }}
+                    </p>
+                    {% endif %}
+
+                </div>
+
+                {% if session.attendance %}
+
+                    {% if session.attendance.status == 'PRESENT' %}
+                    <span class="parent-status parent-status--success">
+                        Present
+                    </span>
+                    {% elif session.attendance.status == 'ABSENT' %}
+                    <span class="parent-status parent-status--danger">
+                        Absent
+                    </span>
+                    {% endif %}
+
+                {% else %}
+
+                <span class="parent-status parent-status--warning">
+                    Pending
+                </span>
+
+                {% endif %}
+
+            </div>
+
+            {% endfor %}
+
+        </div>
+
+        {% else %}
+
+        <div class="parent-empty-state parent-empty-state--compact">
+            <p>Completed session activity will appear here.</p>
+        </div>
+
+        {% endif %}
+
+    </section>
+
+    {% endif %}
+
+    {% else %}
+
+    <div class="parent-empty-state">
+        <span><i class="bi bi-person-exclamation"></i></span>
+        <h3>No student profile is linked to this account</h3>
+        <p>
+            Please contact the Divine Daivik Diksha administrator to link your child to your parent account.
+        </p>
+    </div>
+
+    {% endif %}
+
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+
+{% endblock %}

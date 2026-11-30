@@ -1,0 +1,297 @@
+
+{% extends "teacher_base.html" %}
+
+{% block title %}Teacher Dashboard{% endblock %}
+
+{% block content %}
+
+<div class="teacher-page dashboard-page">
+
+    <!-- PAGE HEADER -->
+    <div class="teacher-page-heading">
+        <div>
+            <span class="teacher-eyebrow">TEACHING OVERVIEW</span>
+            <h1>My Classes</h1>
+            <p>Manage your daily classes, students and teaching sessions.</p>
+        </div>
+
+        <div class="dashboard-date">
+            <i class="bi bi-calendar3"></i>
+            Today's Timetable
+        </div>
+    </div>
+
+    {% if not teacher_profile %}
+
+        <div class="alert alert-warning">
+            Your teacher profile is not active. Please contact the administrator.
+        </div>
+
+    {% else %}
+
+    <!-- DAILY STATISTICS -->
+    <div class="dashboard-stat-grid">
+
+        <div class="dashboard-stat-card">
+            <div class="dashboard-stat-top">
+                <span>Today's Classes</span>
+                <div class="dashboard-stat-icon">
+                    <i class="bi bi-calendar-event"></i>
+                </div>
+            </div>
+
+            <h2>{{ total_today|stringformat:"02d" }}</h2>
+            <small>Scheduled teaching sessions</small>
+        </div>
+
+        <div class="dashboard-stat-card">
+            <div class="dashboard-stat-top">
+                <span>Completed</span>
+                <div class="dashboard-stat-icon completed">
+                    <i class="bi bi-check-circle"></i>
+                </div>
+            </div>
+
+            <h2>{{ completed_today|stringformat:"02d" }}</h2>
+            <small>Successfully completed classes</small>
+        </div>
+
+        <div class="dashboard-stat-card">
+            <div class="dashboard-stat-top">
+                <span>Upcoming / In Progress</span>
+                <div class="dashboard-stat-icon upcoming">
+                    <i class="bi bi-clock-history"></i>
+                </div>
+            </div>
+
+            <h2>{{ upcoming_today|stringformat:"02d" }}</h2>
+            <small>Classes remaining today</small>
+        </div>
+
+    </div>
+
+    <!-- TODAY'S TIMETABLE -->
+    <section class="dashboard-timetable-panel">
+
+        <div class="dashboard-section-header">
+            <div>
+                <span class="teacher-eyebrow">YOUR SCHEDULE</span>
+                <h2>Today's Timetable</h2>
+                <p>View your sessions and manage class activities.</p>
+            </div>
+
+            <span class="dashboard-session-count">
+                {{ total_today }} Sessions
+            </span>
+        </div>
+
+        <div class="dashboard-session-list">
+
+            {% for item in today_sessions %}
+
+                <article class="dashboard-session-card">
+
+                    <!-- SESSION TOP -->
+                    <div class="dashboard-session-top">
+
+                        <div class="dashboard-session-main">
+
+                            <div class="dashboard-subject-icon">
+                                <i class="bi bi-book"></i>
+                            </div>
+
+                            <div>
+                                <h3>{{ item.subject.subject_name }}</h3>
+
+                                <a
+                                    href="{% url 'accounts:teacher_student_detail' item.student.pk %}"
+                                    class="dashboard-student-link"
+                                >
+                                    <i class="bi bi-person"></i>
+
+                                    {{ item.student.first_name }}
+                                    {{ item.student.last_name }}
+
+                                    <i class="bi bi-arrow-up-right"></i>
+                                </a>
+                            </div>
+
+                        </div>
+
+                        <div class="dashboard-session-status">
+
+                            {% if item.session.status == "COMPLETED" %}
+
+                                <span class="dashboard-status completed">
+                                    <i class="bi bi-check-circle-fill"></i>
+                                    Completed
+                                </span>
+
+                            {% elif item.session.status == "STARTED" %}
+
+                                <span class="dashboard-status in-progress">
+                                    <i class="bi bi-play-circle-fill"></i>
+                                    In Progress
+                                </span>
+
+                            {% elif item.session.status == "CANCELLED" %}
+
+                                <span class="dashboard-status cancelled">
+                                    Cancelled
+                                </span>
+
+                            {% elif item.session.status == "MISSED" %}
+
+                                <span class="dashboard-status missed">
+                                    Missed
+                                </span>
+
+                            {% else %}
+
+                                <span class="dashboard-status scheduled">
+                                    Scheduled
+                                </span>
+
+                            {% endif %}
+
+                        </div>
+
+                    </div>
+
+                    <!-- SESSION DETAILS -->
+                    <div class="dashboard-session-meta">
+
+                        <span>
+                            <i class="bi bi-clock"></i>
+
+                            {{ item.session.start_time|time:"h:i A" }}
+                            –
+                            {{ item.session.end_time|time:"h:i A" }}
+                        </span>
+
+                        <span>
+                            <i class="bi bi-calendar3"></i>
+                            {{ item.session.scheduled_date|date:"d M Y" }}
+                        </span>
+
+                    </div>
+
+                    <!-- SESSION ACTIONS -->
+                    <div class="dashboard-session-actions">
+
+                        {% if item.session.status == "SCHEDULED" %}
+
+                            <form
+                                method="post"
+                                action="{% url 'attendance:start_class' item.session.pk %}"
+                            >
+                                {% csrf_token %}
+
+                                <button type="submit" class="dashboard-action-primary">
+                                    <i class="bi bi-camera-video"></i>
+                                    Start Class
+                                </button>
+                            </form>
+
+                        {% elif item.session.status == "STARTED" %}
+
+                            <a
+                                href="{% url 'meetings:teacher_classroom' item.session.pk %}"
+                                class="dashboard-action-secondary"
+                            >
+                                <i class="bi bi-camera-video-fill"></i>
+                                Open Live Classroom
+                            </a>
+
+                            <form
+                                method="post"
+                                action="{% url 'attendance:complete_class' item.session.pk %}"
+                            >
+                                {% csrf_token %}
+
+                                <button type="submit" class="dashboard-action-success">
+                                    <i class="bi bi-check2-circle"></i>
+                                    Complete Class
+                                </button>
+                            </form>
+
+                        {% elif item.session.status == "COMPLETED" %}
+
+                            {% if item.session.attendance %}
+
+                                <span class="dashboard-attendance-info">
+                                    <i class="bi bi-check-circle"></i>
+
+                                    Attendance:
+                                    {{ item.session.attendance.get_status_display }}
+                                </span>
+
+                            {% else %}
+
+                                <form
+                                    method="post"
+                                    action="{% url 'attendance:mark_attendance' item.session.pk %}"
+                                    class="dashboard-attendance-form"
+                                >
+
+                                    {% csrf_token %}
+
+                                    <select
+                                        name="status"
+                                        class="form-select"
+                                        required
+                                    >
+                                        <option value="">Select attendance</option>
+                                        <option value="PRESENT">Present</option>
+                                        <option value="ABSENT">Absent</option>
+                                    </select>
+
+                                    <input
+                                        type="text"
+                                        name="notes"
+                                        class="form-control"
+                                        placeholder="Optional notes"
+                                    >
+
+                                    <button type="submit" class="dashboard-action-success">
+                                        <i class="bi bi-save"></i>
+                                        Save Attendance
+                                    </button>
+
+                                </form>
+
+                            {% endif %}
+
+                        {% endif %}
+
+                    </div>
+
+                </article>
+
+            {% empty %}
+
+                <div class="dashboard-empty-state">
+
+                    <div class="dashboard-empty-icon">
+                        <i class="bi bi-calendar2-check"></i>
+                    </div>
+
+                    <h3>No classes scheduled today</h3>
+
+                    <p>
+                        Your scheduled teaching sessions will appear here.
+                    </p>
+
+                </div>
+
+            {% endfor %}
+
+        </div>
+
+    </section>
+
+    {% endif %}
+
+</div>
+
+{% endblock %}

@@ -1,0 +1,775 @@
+
+{% extends "teacher_base.html" %}
+{% load static %}
+
+{% block title %}My Timetable{% endblock %}
+
+{% block content %}
+
+<div class="teacher-page timetable-page">
+
+    <!-- PAGE HEADER -->
+    <div class="timetable-page-header">
+        <div>
+            <span class="teacher-eyebrow">TEACHING SCHEDULE</span>
+            <h1>My Timetable</h1>
+            <p>Manage your daily and weekly teaching sessions.</p>
+        </div>
+
+        <a href="{% url 'accounts:teacher_dashboard' %}"
+           class="timetable-back-btn">
+            <i class="bi bi-arrow-left"></i>
+            Dashboard
+        </a>
+    </div>
+
+    <!-- SUMMARY CARDS -->
+    <div class="timetable-summary-grid">
+
+        <div class="timetable-summary-card">
+            <div class="timetable-summary-icon total-icon">
+                <i class="bi bi-calendar3"></i>
+            </div>
+            <div>
+                <span>Total Classes</span>
+                <h3>{{ total_sessions }}</h3>
+            </div>
+        </div>
+
+        <div class="timetable-summary-card">
+            <div class="timetable-summary-icon completed-icon">
+                <i class="bi bi-check-circle"></i>
+            </div>
+            <div>
+                <span>Completed</span>
+                <h3>{{ completed_sessions }}</h3>
+            </div>
+        </div>
+
+        <div class="timetable-summary-card">
+            <div class="timetable-summary-icon scheduled-icon">
+                <i class="bi bi-clock"></i>
+            </div>
+            <div>
+                <span>Scheduled / In Progress</span>
+                <h3>{{ scheduled_sessions }}</h3>
+            </div>
+        </div>
+
+        <div class="timetable-summary-card">
+            <div class="timetable-summary-icon cancelled-icon">
+                <i class="bi bi-x-circle"></i>
+            </div>
+            <div>
+                <span>Cancelled</span>
+                <h3>{{ cancelled_sessions }}</h3>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- DATE AND VIEW CONTROLS -->
+    <section class="timetable-controls">
+
+        <div class="timetable-view-switch">
+
+            <a href="?view=day&date={{ selected_date|date:'Y-m-d' }}"
+               class="{% if view_type == 'day' %}active{% endif %}">
+                <i class="bi bi-calendar-day"></i>
+                Day
+            </a>
+
+            <a href="?view=week&date={{ selected_date|date:'Y-m-d' }}"
+               class="{% if view_type == 'week' %}active{% endif %}">
+                <i class="bi bi-calendar-week"></i>
+                Week
+            </a>
+
+        </div>
+
+        <form method="get" class="timetable-date-form">
+
+            <input type="hidden" name="view" value="{{ view_type }}">
+
+            <input
+                type="date"
+                name="date"
+                value="{{ selected_date|date:'Y-m-d' }}"
+                aria-label="Select timetable date"
+            >
+
+            <button type="submit">
+                Go
+            </button>
+
+        </form>
+
+        <div class="timetable-navigation">
+
+            <a href="?view={{ view_type }}&date={{ previous_date|date:'Y-m-d' }}"
+               aria-label="Previous period">
+                <i class="bi bi-chevron-left"></i>
+            </a>
+
+            <div class="timetable-current-period">
+
+                {% if view_type == "day" %}
+                    <strong>{{ selected_date|date:"l, d M Y" }}</strong>
+                {% else %}
+                    <strong>
+                        {{ start_date|date:"d M Y" }} -
+                        {{ end_date|date:"d M Y" }}
+                    </strong>
+                {% endif %}
+
+                {% if selected_date == today %}
+                    <span class="timetable-today-label">Current date</span>
+                {% endif %}
+
+            </div>
+
+            <a href="?view={{ view_type }}&date={{ next_date|date:'Y-m-d' }}"
+               aria-label="Next period">
+                <i class="bi bi-chevron-right"></i>
+            </a>
+
+            <a href="?view={{ view_type }}&date={{ today|date:'Y-m-d' }}"
+               class="timetable-today-btn">
+                Today
+            </a>
+
+        </div>
+
+    </section>
+
+    <!-- WEEK / DAY SCHEDULE -->
+    <section class="timetable-schedule-section">
+
+        <div class="timetable-section-heading">
+            <div>
+                <h2>
+                    {% if view_type == "day" %}
+                        Daily Schedule
+                    {% else %}
+                        Weekly Schedule
+                    {% endif %}
+                </h2>
+                <p>Your scheduled classes arranged by date and time.</p>
+            </div>
+
+            <span class="timetable-session-total">
+                {{ total_sessions }} Classes
+            </span>
+        </div>
+
+        {% for day in sessions_by_day %}
+
+            <div class="timetable-day-block
+                {% if day.date == today %}is-current-day{% endif %}">
+
+                <!-- DAY HEADING -->
+                <div class="timetable-day-heading">
+
+                    <div class="timetable-day-date">
+
+                        <div class="timetable-day-number">
+                            {{ day.date|date:"d" }}
+                        </div>
+
+                        <div>
+                            <h3>{{ day.date|date:"l" }}</h3>
+                            <span>{{ day.date|date:"F Y" }}</span>
+                        </div>
+
+                        {% if day.date == today %}
+                            <span class="timetable-today-label">Today</span>
+                        {% endif %}
+
+                    </div>
+
+                    <div class="timetable-day-count">
+                        <strong>{{ day.total }}</strong>
+                        <span>Classes</span>
+                    </div>
+
+                </div>
+
+                <!-- DAILY TABLE -->
+                {% if day.sessions %}
+
+                    <div class="table-responsive">
+
+                        <table class="table timetable-table">
+
+                            <thead>
+                                <tr>
+                                    <th>Time</th>
+                                    <th>Student</th>
+                                    <th>Subject</th>
+                                    <th>Classroom</th>
+                                    <th>Status</th>
+                                    <th class="timetable-action-column">Action</th>
+                                </tr>
+                            </thead>
+
+                            <tbody>
+
+                                {% for item in day.sessions %}
+
+                                    <tr>
+
+                                        <!-- TIME -->
+                                        <td>
+                                            <div class="timetable-time">
+                                                <i class="bi bi-clock"></i>
+
+                                                <div>
+                                                    <strong>
+                                                        {{ item.session.start_time|time:"h:i A" }}
+                                                    </strong>
+                                                    <span>
+                                                        {{ item.session.end_time|time:"h:i A" }}
+                                                    </span>
+                                                </div>
+                                            </div>
+                                        </td>
+
+                                        <!-- STUDENT -->
+                                        <td>
+                                            <div class="timetable-student">
+                                                <div class="timetable-student-avatar">
+                                                    {{ item.student.first_name|slice:":1"|upper }}
+                                                </div>
+
+                                                <div>
+                                                    <strong>
+                                                        {{ item.student.first_name }}
+                                                        {{ item.student.last_name }}
+                                                    </strong>
+                                                    <span>Student</span>
+                                                </div>
+                                            </div>
+                                        </td>
+
+                                        <!-- SUBJECT -->
+                                        <td>
+                                            <span class="timetable-subject">
+                                                {{ item.subject.subject_name }}
+                                            </span>
+                                        </td>
+
+                                        <!-- LIVEKIT CLASSROOM -->
+                                        <td>
+
+                                            {% if item.session.status == "STARTED" %}
+
+                                                <a href="{% url 'meetings:teacher_classroom' item.session.pk %}"
+                                                   class="timetable-meeting-link">
+                                                    <i class="bi bi-camera-video-fill"></i>
+                                                    Open Classroom
+                                                </a>
+
+                                            {% elif item.session.status == "SCHEDULED" %}
+
+                                                <span class="timetable-no-meeting">
+                                                    <i class="bi bi-clock"></i>
+                                                    Not started
+                                                </span>
+
+                                            {% elif item.session.status == "COMPLETED" %}
+
+                                                <span class="timetable-no-meeting">
+                                                    <i class="bi bi-check-circle"></i>
+                                                    Class ended
+                                                </span>
+
+                                            {% else %}
+
+                                                <span class="timetable-no-meeting">
+                                                    Not available
+                                                </span>
+
+                                            {% endif %}
+
+                                        </td>
+
+                                        <!-- STATUS -->
+                                        <td>
+
+                                            {% if item.session.status == "COMPLETED" %}
+
+                                                <span class="timetable-status completed">
+                                                    <span></span>
+                                                    Completed
+                                                </span>
+
+                                            {% elif item.session.status == "STARTED" %}
+
+                                                <span class="timetable-status started">
+                                                    <span></span>
+                                                    In Progress
+                                                </span>
+
+                                            {% elif item.session.status == "CANCELLED" %}
+
+                                                <span class="timetable-status cancelled">
+                                                    <span></span>
+                                                    Cancelled
+                                                </span>
+
+                                            {% elif item.session.status == "MISSED" %}
+
+                                                <span class="timetable-status missed">
+                                                    <span></span>
+                                                    Missed
+                                                </span>
+
+                                            {% else %}
+
+                                                <span class="timetable-status scheduled">
+                                                    <span></span>
+                                                    Scheduled
+                                                </span>
+
+                                            {% endif %}
+
+                                        </td>
+
+                                        <!-- ACTIONS -->
+                                        <td>
+                                            <div class="timetable-actions">
+
+                                                {% if item.session.status == "SCHEDULED" %}
+
+                                                    <!-- START CLASS -->
+                                                    <form method="post"
+                                                          action="{% url 'attendance:start_class' item.session.pk %}">
+                                                        {% csrf_token %}
+
+                                                        <button type="submit"
+                                                                class="timetable-action-btn start">
+                                                            <i class="bi bi-play-fill"></i>
+                                                            Start
+                                                        </button>
+                                                    </form>
+
+                                                    <!-- CANCEL CLASS -->
+                                                    <button
+                                                        type="button"
+                                                        class="timetable-action-btn cancel"
+                                                        style="background:#dc3545;color:#ffffff;"
+                                                        data-cancel-url="{% url 'accounts:teacher_cancel_session' item.session.pk %}"
+                                                        onclick="openCancelModal(this)">
+
+                                                        <i class="bi bi-x-circle"></i>
+                                                        Cancel
+
+                                                    </button>
+
+                                                {% elif item.session.status == "STARTED" %}
+
+                                                    <form method="post"
+                                                          action="{% url 'attendance:complete_class' item.session.pk %}">
+                                                        {% csrf_token %}
+
+                                                        <button type="submit"
+                                                                class="timetable-action-btn complete">
+                                                            <i class="bi bi-check2"></i>
+                                                            Complete
+                                                        </button>
+                                                    </form>
+
+                                                {% elif item.session.status == "COMPLETED" %}
+
+                                                    <span class="timetable-action-done">
+                                                        <i class="bi bi-check-circle-fill"></i>
+                                                        Done
+                                                    </span>
+
+                                                {% elif item.session.status == "CANCELLED" %}
+
+                                                    <span class="text-danger small fw-semibold">
+                                                        Cancelled
+                                                    </span>
+
+                                                {% else %}
+
+                                                    <span class="timetable-action-na">—</span>
+
+                                                {% endif %}
+
+                                            </div>
+                                        </td>
+
+                                    </tr>
+
+                                {% endfor %}
+
+                            </tbody>
+
+                        </table>
+
+                    </div>
+
+                {% else %}
+
+                    <div class="timetable-empty-day">
+                        <i class="bi bi-calendar2-check"></i>
+
+                        <div>
+                            <strong>No classes scheduled</strong>
+                            <span>There are no teaching sessions planned for this day.</span>
+                        </div>
+                    </div>
+
+                {% endif %}
+
+            </div>
+
+        {% empty %}
+
+            <div class="timetable-empty-state">
+
+                <div class="timetable-empty-icon">
+                    <i class="bi bi-calendar-x"></i>
+                </div>
+
+                <h3>No timetable available</h3>
+
+                <p>
+                    No teaching sessions were found for the selected period.
+                </p>
+
+                <a href="?view=week&date={{ today|date:'Y-m-d' }}">
+                    View Current Week
+                </a>
+
+            </div>
+
+        {% endfor %}
+
+    </section>
+
+</div>
+
+
+<!-- ==========================================
+     CANCEL SESSION POPUP
+========================================== -->
+
+<dialog id="cancelSessionModal" class="cancel-modal">
+
+    <div class="cancel-modal-card">
+
+        <div class="cancel-modal-header">
+
+            <div>
+                <span class="cancel-modal-eyebrow">
+                    SESSION MANAGEMENT
+                </span>
+
+                <h3>Cancel Class</h3>
+
+                <p>Confirm the cancellation details below.</p>
+            </div>
+
+            <button type="button"
+                    class="cancel-close-btn"
+                    aria-label="Close"
+                    onclick="closeCancelModal()">
+                &times;
+            </button>
+
+        </div>
+
+        <form id="cancelSessionForm" method="post">
+
+            {% csrf_token %}
+
+            <input type="hidden"
+                   name="next"
+                   value="{{ request.get_full_path }}">
+
+            <div class="cancel-modal-body">
+
+                <label for="cancellationReason">
+                    Reason for cancellation
+                    <span class="text-danger">*</span>
+                </label>
+
+                <textarea
+                    id="cancellationReason"
+                    name="cancellation_reason"
+                    rows="5"
+                    maxlength="5000"
+                    placeholder="Please explain why this class is being cancelled..."
+                    required></textarea>
+
+                <div class="cancel-modal-note">
+                    <i class="bi bi-info-circle"></i>
+                    This reason will be visible to the administrator and parent.
+                </div>
+
+            </div>
+
+            <div class="cancel-modal-footer">
+
+                <button type="button"
+                        class="cancel-back-btn"
+                        onclick="closeCancelModal()">
+                    Go Back
+                </button>
+
+                <button type="submit"
+                        class="cancel-confirm-btn">
+                    <i class="bi bi-x-circle"></i>
+                    Confirm Cancellation
+                </button>
+
+            </div>
+
+        </form>
+
+    </div>
+
+</dialog>
+
+
+<!-- ==========================================
+     POPUP STYLES
+========================================== -->
+
+<style>
+
+    .cancel-modal {
+        width: min(480px, calc(100% - 30px));
+        max-width: 480px;
+        max-height: calc(100vh - 30px);
+        padding: 0;
+        border: none;
+        border-radius: 16px;
+        background: transparent;
+        overflow: visible;
+    }
+
+    .cancel-modal:not([open]) {
+        display: none;
+    }
+
+    .cancel-modal::backdrop {
+        background: rgba(8, 25, 48, 0.65);
+        backdrop-filter: blur(3px);
+    }
+
+    .cancel-modal-card {
+        background: #ffffff;
+        border-radius: 16px;
+        overflow: hidden;
+        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.2);
+    }
+
+    .cancel-modal-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 16px;
+        padding: 24px;
+        background: #fff5f5;
+        border-bottom: 1px solid #f1dddd;
+    }
+
+    .cancel-modal-eyebrow {
+        color: #dc3545;
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 1px;
+    }
+
+    .cancel-modal-header h3 {
+        color: #142b45;
+        font-size: 22px;
+        font-weight: 700;
+        margin: 6px 0;
+    }
+
+    .cancel-modal-header p {
+        color: #718096;
+        font-size: 13px;
+        margin: 0;
+    }
+
+    .cancel-close-btn {
+        flex: 0 0 auto;
+        border: none;
+        background: transparent;
+        color: #718096;
+        font-size: 28px;
+        line-height: 1;
+        cursor: pointer;
+    }
+
+    .cancel-modal-body {
+        padding: 24px;
+    }
+
+    .cancel-modal-body label {
+        display: block;
+        font-size: 13px;
+        font-weight: 600;
+        color: #263b53;
+        margin-bottom: 9px;
+    }
+
+    .cancel-modal-body textarea {
+        display: block;
+        width: 100%;
+        min-height: 120px;
+        resize: vertical;
+        border: 1px solid #dce3eb;
+        border-radius: 9px;
+        padding: 12px;
+        font-size: 13px;
+        outline: none;
+        box-sizing: border-box;
+    }
+
+    .cancel-modal-body textarea:focus {
+        border-color: #dc3545;
+        box-shadow: 0 0 0 3px rgba(220, 53, 69, 0.1);
+    }
+
+    .cancel-modal-note {
+        margin-top: 12px;
+        font-size: 11px;
+        color: #718096;
+    }
+
+    .cancel-modal-note i {
+        color: #dc3545;
+        margin-right: 5px;
+    }
+
+    .cancel-modal-footer {
+        display: flex;
+        justify-content: flex-end;
+        gap: 10px;
+        padding: 16px 24px;
+        background: #f8fafc;
+        border-top: 1px solid #edf0f4;
+    }
+
+    .cancel-back-btn,
+    .cancel-confirm-btn {
+        border: none;
+        border-radius: 8px;
+        padding: 10px 16px;
+        font-size: 12px;
+        font-weight: 600;
+        cursor: pointer;
+    }
+
+    .cancel-back-btn {
+        background: #e9eef4;
+        color: #34465c;
+    }
+
+    .cancel-confirm-btn {
+        background: #dc3545;
+        color: #ffffff;
+    }
+
+    .cancel-confirm-btn:hover {
+        background: #bd2534;
+    }
+
+    @media (max-width: 480px) {
+
+        .cancel-modal-footer {
+            flex-direction: column-reverse;
+        }
+
+        .cancel-modal-footer button {
+            width: 100%;
+        }
+
+    }
+
+</style>
+
+
+<!-- ==========================================
+     POPUP JAVASCRIPT
+========================================== -->
+
+<script>
+
+    function openCancelModal(button) {
+
+        const modal = document.getElementById("cancelSessionModal");
+        const form = document.getElementById("cancelSessionForm");
+        const reason = document.getElementById("cancellationReason");
+
+        if (!modal || !form || !reason) {
+            console.error("Cancellation modal elements were not found.");
+            return;
+        }
+
+        form.action = button.dataset.cancelUrl;
+        reason.value = "";
+
+        if (typeof modal.showModal === "function") {
+            modal.showModal();
+        } else {
+            alert("Your browser does not support the cancellation popup. Please update your browser.");
+            return;
+        }
+
+        window.setTimeout(function () {
+            reason.focus();
+        }, 100);
+
+    }
+
+
+    function closeCancelModal() {
+
+        const modal = document.getElementById("cancelSessionModal");
+
+        if (modal && modal.open) {
+            modal.close();
+        }
+
+    }
+
+
+    document.addEventListener("DOMContentLoaded", function () {
+
+        const modal = document.getElementById("cancelSessionModal");
+
+        if (!modal) {
+            return;
+        }
+
+        // Close when clicking outside the popup.
+        modal.addEventListener("click", function (event) {
+
+            if (event.target === modal) {
+                modal.close();
+            }
+
+        });
+
+        // Close with Escape key.
+        document.addEventListener("keydown", function (event) {
+
+            if (event.key === "Escape" && modal.open) {
+                modal.close();
+            }
+
+        });
+
+    });
+
+</script>
+
+{% endblock %}

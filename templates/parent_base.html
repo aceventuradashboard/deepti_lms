@@ -1,0 +1,8 @@
+{% extends "layouts/dashboard_shell.html" %}
+{% load static %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/parent.css' %}?v=3">
+{% endblock %}
+
+{% block role_class %}role-parent{% endblock %}

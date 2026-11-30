@@ -1,0 +1,767 @@
+{% extends "admin_base.html" %}
+{% load static %}
+
+{% block title %}Admin Dashboard{% endblock %}
+{% block page_title %}Admin Dashboard{% endblock %}
+
+{% block page_subtitle %}
+<p class="page-subtitle">
+    Welcome back, {{ user.first_name }}. Here's your Divine Daivik Diksha overview.
+</p>
+{% endblock %}
+
+{% block content %}
+
+<style>
+.dashboard-kpi {
+    background: #fff;
+    border: 1px solid #e5eaf0;
+    border-radius: 14px;
+    padding: 22px;
+    height: 100%;
+    transition: .2s;
+}
+
+.dashboard-kpi[role="button"] {
+    cursor: pointer;
+}
+
+.dashboard-kpi[role="button"]:focus-visible {
+    outline: 3px solid rgba(37, 99, 235, .35);
+    outline-offset: 3px;
+}
+
+.dashboard-kpi:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 6px 20px rgba(0,0,0,.06);
+}
+
+.kpi-icon {
+    width: 44px;
+    height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 11px;
+    font-size: 21px;
+    margin-bottom: 15px;
+}
+
+.icon-blue { background: #eaf2ff; color: #2563eb; }
+.icon-purple { background: #f2eaff; color: #7c3aed; }
+.icon-green { background: #e8f8ef; color: #15803d; }
+.icon-orange { background: #fff3e5; color: #ea580c; }
+
+.kpi-number {
+    font-size: 30px;
+    font-weight: 700;
+    color: #172033;
+}
+
+.kpi-label {
+    font-size: 14px;
+    font-weight: 600;
+    color: #64748b;
+}
+
+.kpi-description {
+    font-size: 12px;
+    color: #64748b;
+    margin-top: 5px;
+}
+
+.dashboard-section {
+    background: #fff;
+    border: 1px solid #e5eaf0;
+    border-radius: 14px;
+    margin-bottom: 22px;
+}
+
+.section-heading {
+    padding: 18px 22px;
+    border-bottom: 1px solid #edf0f4;
+}
+
+.section-heading h5 {
+    font-size: 16px;
+    font-weight: 700;
+    margin: 0;
+}
+
+.section-content {
+    padding: 20px 22px;
+}
+
+.session-row {
+    display: grid;
+    grid-template-columns: 1.3fr 1fr 1fr 1fr auto;
+    gap: 15px;
+    align-items: center;
+    padding: 15px 0;
+    border-bottom: 1px solid #edf0f4;
+}
+
+.session-row:last-child {
+    border-bottom: none;
+}
+
+.session-label {
+    font-size: 10px;
+    text-transform: uppercase;
+    color: #94a3b8;
+    margin-bottom: 5px;
+    letter-spacing: .5px;
+}
+
+.session-value {
+    font-size: 13px;
+    font-weight: 600;
+    color: #334155;
+}
+
+.session-subtext {
+    font-size: 11px;
+    color: #94a3b8;
+    margin-top: 4px;
+}
+
+.status-pill {
+    display: inline-block;
+    padding: 5px 10px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.status-ongoing {
+    background: #dcfce7;
+    color: #15803d;
+}
+
+.status-upcoming {
+    background: #dbeafe;
+    color: #1d4ed8;
+}
+
+.status-completed {
+    background: #f1f5f9;
+    color: #475569;
+}
+
+.status-cancelled {
+    background: #fee2e2;
+    color: #b91c1c;
+}
+
+.status-missed {
+    background: #ffedd5;
+    color: #c2410c;
+}
+
+.empty-state {
+    padding: 25px;
+    text-align: center;
+    color: #94a3b8;
+    font-size: 13px;
+}
+
+.dashboard-date {
+    color: #64748b;
+    font-size: 13px;
+}
+
+.session-link {
+    display: inline-block;
+    margin-top: 7px;
+    font-size: 12px;
+    font-weight: 600;
+    color: #2563eb;
+    text-decoration: none;
+}
+
+.session-link:hover {
+    text-decoration: underline;
+}
+
+@media(max-width: 900px) {
+    .session-row {
+        grid-template-columns: 1fr 1fr;
+    }
+}
+
+@media(max-width: 576px) {
+    .session-row {
+        grid-template-columns: 1fr;
+    }
+
+    .dashboard-kpi {
+        padding: 16px;
+    }
+}
+</style>
+
+
+<!-- DATE -->
+
+<div class="d-flex justify-content-between align-items-center flex-wrap mb-4">
+
+    <div>
+        <h5 class="fw-bold mb-1">Divine Daivik Diksha Overview</h5>
+
+        <div class="dashboard-date">
+            {{ dashboard_date|date:"l, d F Y" }}
+        </div>
+    </div>
+
+    <div class="dashboard-date">
+        Last updated: {{ dashboard_time|time:"h:i A" }}
+    </div>
+
+</div>
+
+
+<!-- KPI CARDS -->
+
+<div class="row g-3 mb-4">
+
+    <!-- STUDENTS -->
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="dashboard-kpi"
+             role="button"
+             tabindex="0"
+             data-directory-url="{% url 'accounts:admin_student_directory' %}"
+             data-directory-title="Student Directory">
+
+            <div class="kpi-icon icon-blue">
+                <i class="bi bi-people"></i>
+            </div>
+
+            <div class="kpi-number">
+                {{ total_students }}
+            </div>
+
+            <div class="kpi-label">Total Students</div>
+
+            <div class="kpi-description">
+                Registered student profiles
+            </div>
+
+        </div>
+    </div>
+
+    <!-- TEACHERS -->
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="dashboard-kpi"
+             role="button"
+             tabindex="0"
+             data-directory-url="{% url 'accounts:admin_teacher_directory' %}"
+             data-directory-title="Teacher Directory">
+
+            <div class="kpi-icon icon-purple">
+                <i class="bi bi-person-workspace"></i>
+            </div>
+
+            <div class="kpi-number">
+                {{ total_teachers }}
+            </div>
+
+            <div class="kpi-label">Total Teachers</div>
+
+            <div class="kpi-description">
+                Registered teacher profiles
+            </div>
+
+        </div>
+    </div>
+
+    <!-- SUBJECTS -->
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="dashboard-kpi"
+             role="button"
+             tabindex="0"
+             data-directory-url="{% url 'accounts:admin_subject_directory' %}"
+             data-directory-title="Subject Directory">
+
+            <div class="kpi-icon icon-green">
+                <i class="bi bi-book"></i>
+            </div>
+
+            <div class="kpi-number">
+                {{ total_subjects }}
+            </div>
+
+            <div class="kpi-label">Total Subjects</div>
+
+            <div class="kpi-description">
+                Available subjects
+            </div>
+
+        </div>
+    </div>
+
+    <!-- TODAY'S CLASSES -->
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="dashboard-kpi">
+
+            <div class="kpi-icon icon-orange">
+                <i class="bi bi-camera-video"></i>
+            </div>
+
+            <div class="kpi-number">
+                {{ today_class_count }}
+            </div>
+
+            <div class="kpi-label">Today's Classes</div>
+
+            <div class="kpi-description">
+                Scheduled sessions today
+            </div>
+
+        </div>
+    </div>
+
+</div>
+
+
+<!-- SESSION SUMMARY -->
+
+<div class="row g-3 mb-4">
+
+    <div class="col-6 col-md-3">
+        <div class="dashboard-kpi">
+            <div class="kpi-label">Ongoing</div>
+            <div class="kpi-number text-success">
+                {{ ongoing_count }}
+            </div>
+        </div>
+    </div>
+
+    <div class="col-6 col-md-3">
+        <div class="dashboard-kpi">
+            <div class="kpi-label">Upcoming</div>
+            <div class="kpi-number text-primary">
+                {{ upcoming_count }}
+            </div>
+        </div>
+    </div>
+
+    <div class="col-6 col-md-3">
+        <div class="dashboard-kpi">
+            <div class="kpi-label">Completed</div>
+            <div class="kpi-number">
+                {{ completed_count }}
+            </div>
+        </div>
+    </div>
+
+    <div class="col-6 col-md-3">
+        <div class="dashboard-kpi">
+            <div class="kpi-label">Cancelled / Missed</div>
+            <div class="kpi-number text-danger">
+                {{ cancelled_count }} / {{ missed_count }}
+            </div>
+        </div>
+    </div>
+
+</div>
+
+
+<!-- ONGOING CLASSES -->
+
+<div class="dashboard-section">
+
+    <div class="section-heading d-flex justify-content-between align-items-center">
+        <h5>Ongoing Classes</h5>
+
+        <span class="status-pill status-ongoing">
+            {{ ongoing_count }} Classes
+        </span>
+    </div>
+
+    <div class="section-content">
+
+        {% for session in ongoing_sessions %}
+
+            <div class="session-row">
+
+                <div>
+                    <div class="session-label">Student</div>
+
+                    <div class="session-value">
+                        {{ session.timetable_slot.timetable.academic_mapping.student.first_name }}
+                        {{ session.timetable_slot.timetable.academic_mapping.student.last_name }}
+                    </div>
+
+                    <div class="session-subtext">
+                        {{ session.timetable_slot.timetable.academic_mapping.student.student_code }}
+                    </div>
+                </div>
+
+                <div>
+                    <div class="session-label">Teacher</div>
+
+                    <div class="session-value">
+                        {{ session.timetable_slot.timetable.academic_mapping.teacher.user.get_full_name }}
+                    </div>
+                </div>
+
+                <div>
+                    <div class="session-label">Subject</div>
+
+                    <div class="session-value">
+                        {{ session.timetable_slot.timetable.academic_mapping.subject.subject_name }}
+                    </div>
+                </div>
+
+                <div>
+                    <div class="session-label">Time</div>
+
+                    <div class="session-value">
+                        {{ session.start_time|time:"h:i A" }} -
+                        {{ session.end_time|time:"h:i A" }}
+                    </div>
+                </div>
+
+                <div>
+                    <span class="status-pill status-ongoing">
+                        Ongoing
+                    </span>
+
+                    {% if session.meeting_link %}
+                        <div>
+                            <a href="{{ session.meeting_link }}"
+                               target="_blank"
+                               rel="noopener noreferrer"
+                               class="session-link">
+                                Open Classroom
+                            </a>
+                        </div>
+                    {% endif %}
+                </div>
+
+            </div>
+
+        {% empty %}
+
+            <div class="empty-state">
+                No ongoing classes right now.
+            </div>
+
+        {% endfor %}
+
+    </div>
+
+</div>
+
+
+<!-- UPCOMING CLASSES -->
+
+<div class="dashboard-section">
+
+    <div class="section-heading d-flex justify-content-between align-items-center">
+        <h5>Upcoming Classes</h5>
+
+        <span class="status-pill status-upcoming">
+            {{ upcoming_count }} Classes
+        </span>
+    </div>
+
+    <div class="section-content">
+
+        {% for session in upcoming_sessions %}
+
+            <div class="session-row">
+
+                <div>
+                    <div class="session-label">Student</div>
+
+                    <div class="session-value">
+                        {{ session.timetable_slot.timetable.academic_mapping.student.first_name }}
+                        {{ session.timetable_slot.timetable.academic_mapping.student.last_name }}
+                    </div>
+
+                    <div class="session-subtext">
+                        {{ session.timetable_slot.timetable.academic_mapping.student.student_code }}
+                    </div>
+                </div>
+
+                <div>
+                    <div class="session-label">Teacher</div>
+
+                    <div class="session-value">
+                        {{ session.timetable_slot.timetable.academic_mapping.teacher.user.get_full_name }}
+                    </div>
+                </div>
+
+                <div>
+                    <div class="session-label">Subject</div>
+
+                    <div class="session-value">
+                        {{ session.timetable_slot.timetable.academic_mapping.subject.subject_name }}
+                    </div>
+                </div>
+
+                <div>
+                    <div class="session-label">Time</div>
+
+                    <div class="session-value">
+                        {{ session.start_time|time:"h:i A" }} -
+                        {{ session.end_time|time:"h:i A" }}
+                    </div>
+                </div>
+
+                <div>
+                    <span class="status-pill status-upcoming">
+                        Upcoming
+                    </span>
+
+                    {% if session.meeting_link %}
+                        <div>
+                            <a href="{{ session.meeting_link }}"
+                               target="_blank"
+                               rel="noopener noreferrer"
+                               class="session-link">
+                                Open Classroom
+                            </a>
+                        </div>
+                    {% endif %}
+                </div>
+
+            </div>
+
+        {% empty %}
+
+            <div class="empty-state">
+                No upcoming classes today.
+            </div>
+
+        {% endfor %}
+
+    </div>
+
+</div>
+
+
+<!-- COMPLETED CLASSES -->
+
+<div class="dashboard-section">
+
+    <div class="section-heading d-flex justify-content-between align-items-center">
+        <h5>Completed Classes</h5>
+
+        <span class="status-pill status-completed">
+            {{ completed_count }} Classes
+        </span>
+    </div>
+
+    <div class="section-content">
+
+        {% for session in completed_sessions %}
+
+            <div class="session-row">
+
+                <div>
+                    <div class="session-label">Student</div>
+
+                    <div class="session-value">
+                        {{ session.timetable_slot.timetable.academic_mapping.student.first_name }}
+                        {{ session.timetable_slot.timetable.academic_mapping.student.last_name }}
+                    </div>
+
+                    <div class="session-subtext">
+                        {{ session.timetable_slot.timetable.academic_mapping.student.student_code }}
+                    </div>
+                </div>
+
+                <div>
+                    <div class="session-label">Teacher</div>
+
+                    <div class="session-value">
+                        {{ session.timetable_slot.timetable.academic_mapping.teacher.user.get_full_name }}
+                    </div>
+                </div>
+
+                <div>
+                    <div class="session-label">Subject</div>
+
+                    <div class="session-value">
+                        {{ session.timetable_slot.timetable.academic_mapping.subject.subject_name }}
+                    </div>
+                </div>
+
+                <div>
+                    <div class="session-label">Time</div>
+
+                    <div class="session-value">
+                        {{ session.start_time|time:"h:i A" }} -
+                        {{ session.end_time|time:"h:i A" }}
+                    </div>
+                </div>
+
+                <div>
+                    <span class="status-pill status-completed">
+                        Completed
+                    </span>
+                </div>
+
+            </div>
+
+        {% empty %}
+
+            <div class="empty-state">
+                No completed classes today.
+            </div>
+
+        {% endfor %}
+
+    </div>
+
+</div>
+
+
+<!-- CANCELLED AND MISSED -->
+
+<div class="row g-3">
+
+    <!-- CANCELLED -->
+    <div class="col-12 col-lg-6">
+
+        <div class="dashboard-section">
+
+            <div class="section-heading d-flex justify-content-between align-items-center">
+                <h5>Cancelled Classes</h5>
+
+                <span class="status-pill status-cancelled">
+                    {{ cancelled_count }}
+                </span>
+            </div>
+
+            <div class="section-content">
+
+                {% for session in cancelled_sessions %}
+
+                    <div class="py-3 border-bottom">
+
+                        <div class="session-value">
+                            {{ session.timetable_slot.timetable.academic_mapping.student.first_name }}
+                            {{ session.timetable_slot.timetable.academic_mapping.student.last_name }}
+                        </div>
+
+                        <div class="session-subtext">
+                            {{ session.timetable_slot.timetable.academic_mapping.subject.subject_name }}
+                            |
+                            {{ session.start_time|time:"h:i A" }}
+                        </div>
+
+                    </div>
+
+                {% empty %}
+
+                    <div class="empty-state">
+                        No cancelled classes today.
+                    </div>
+
+                {% endfor %}
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <!-- MISSED -->
+    <div class="col-12 col-lg-6">
+
+        <div class="dashboard-section">
+
+            <div class="section-heading d-flex justify-content-between align-items-center">
+                <h5>Missed Classes</h5>
+
+                <span class="status-pill status-missed">
+                    {{ missed_count }}
+                </span>
+            </div>
+
+            <div class="section-content">
+
+                {% for session in missed_sessions %}
+
+                    <div class="py-3 border-bottom">
+
+                        <div class="session-value">
+                            {{ session.timetable_slot.timetable.academic_mapping.student.first_name }}
+                            {{ session.timetable_slot.timetable.academic_mapping.student.last_name }}
+                        </div>
+
+                        <div class="session-subtext">
+                            {{ session.timetable_slot.timetable.academic_mapping.subject.subject_name }}
+                            |
+                            {{ session.start_time|time:"h:i A" }}
+                        </div>
+
+                    </div>
+
+                {% empty %}
+
+                    <div class="empty-state">
+                        No missed classes today.
+                    </div>
+
+                {% endfor %}
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+<!-- DIRECTORY MODAL -->
+
+<div class="modal fade"
+     id="adminDirectoryModal"
+     tabindex="-1"
+     aria-labelledby="adminDirectoryModalTitle"
+     aria-hidden="true">
+
+    <div class="modal-dialog modal-xl modal-dialog-scrollable">
+
+        <div class="modal-content">
+
+            <div class="modal-header">
+
+                <h5 class="modal-title" id="adminDirectoryModalTitle">
+                    Directory
+                </h5>
+
+                <button type="button"
+                        class="btn-close"
+                        data-bs-dismiss="modal"
+                        aria-label="Close">
+                </button>
+
+            </div>
+
+            <div class="modal-body" id="adminDirectoryModalBody">
+
+                <div class="text-center py-5 text-muted">
+                    Select a directory to view its records.
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+{% endblock %}
+
+
+{% block extra_js %}
+<script src="{% static 'js/admin_dashboard.js' %}"></script>
+{% endblock %}

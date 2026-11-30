@@ -1,0 +1,41 @@
+{% comment %}
+  Usage: {% include "components/pagination.html" with page_obj=page_obj %}
+  Preserves other query-string parameters (filters, search) via query_transform.
+{% endcomment %}
+{% load ui_tags %}
+{% if page_obj.paginator.num_pages > 1 %}
+  <nav aria-label="Pagination" class="d-flex flex-wrap align-items-center justify-content-between gap-3">
+    <span class="pagination-summary">
+      Showing {{ page_obj.start_index }}–{{ page_obj.end_index }} of {{ page_obj.paginator.count }}
+    </span>
+    <ul class="pagination">
+      {% if page_obj.has_previous %}
+        <li class="page-item">
+          <a class="page-link" href="?{% query_transform page=page_obj.previous_page_number %}" aria-label="Previous page">
+            <span aria-hidden="true">&laquo;</span>
+          </a>
+        </li>
+      {% else %}
+        <li class="page-item disabled"><span class="page-link" aria-hidden="true">&laquo;</span></li>
+      {% endif %}
+
+      {% for number in page_obj.paginator.page_range %}
+        {% if number == page_obj.number %}
+          <li class="page-item active" aria-current="page"><span class="page-link">{{ number }}</span></li>
+        {% elif number > page_obj.number|add:"-3" and number < page_obj.number|add:"3" %}
+          <li class="page-item"><a class="page-link" href="?{% query_transform page=number %}">{{ number }}</a></li>
+        {% endif %}
+      {% endfor %}
+
+      {% if page_obj.has_next %}
+        <li class="page-item">
+          <a class="page-link" href="?{% query_transform page=page_obj.next_page_number %}" aria-label="Next page">
+            <span aria-hidden="true">&raquo;</span>
+          </a>
+        </li>
+      {% else %}
+        <li class="page-item disabled"><span class="page-link" aria-hidden="true">&raquo;</span></li>
+      {% endif %}
+    </ul>
+  </nav>
+{% endif %}

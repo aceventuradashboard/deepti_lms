@@ -1,0 +1,21 @@
+Divine Daivik Diksha - consolidated fee and privacy update
+
+Implemented in this package:
+- Fee statement keeps independent BillingCycle/FeeStatement records per student-course assignment and billing date range (existing unique constraint and one-to-one statement relationship retained).
+- Admin can edit the generated attendance fee, teacher cancellation deduction, and offline advance on the draft statement. Final payable is recalculated as gross - cancellation deduction - offline advance.
+- Edits affect only the fee statement; they do not modify attendance, cancellation, or session records.
+- Fee statement requires explicit Admin approval and a separate Send to Parent action.
+- Parent sees sent statements, payment QR/bank details, can upload a receipt, and sees confirmation or rejection state after Admin review.
+- Parent selected-child choice is retained in the server session when switching between dashboard/course/fee pages.
+- Added versioned ParentConsent records and a first-access privacy/guardian consent page, with separate optional recording, promotional-media and third-party choices.
+- Admin navigation label changed to Fee Report.
+
+Important deployment steps:
+1. Keep your existing .env and media files. This archive does not include local secrets.
+2. Activate your existing virtual environment.
+3. Run: python manage.py migrate
+4. Run: python manage.py check
+5. Test with a non-production parent and admin account before deployment.
+
+Validation limitation:
+Python compileall succeeded in the build environment. Django runtime checks and migration execution could not be performed because Django is not installed in the build environment. The DPDP notice is an implementation draft and must be reviewed against your actual organisation's role, data flows, legal basis, applicable exemptions, and current commencement requirements by qualified counsel before production use.

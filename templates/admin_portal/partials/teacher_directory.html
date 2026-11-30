@@ -1,0 +1,478 @@
+
+<style>
+.teacher-directory {
+    width: 100%;
+}
+
+.teacher-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 20px;
+}
+
+.teacher-toolbar input,
+.teacher-toolbar select {
+    flex: 1;
+    min-width: 170px;
+    padding: 10px 12px;
+    border: 1px solid #dce3eb;
+    border-radius: 8px;
+    font-size: 13px;
+}
+
+.teacher-filter-btn {
+    border: none;
+    border-radius: 8px;
+    padding: 10px 17px;
+    background: #2563eb;
+    color: white;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.teacher-reset-btn {
+    display: inline-flex;
+    align-items: center;
+    padding: 10px 14px;
+    background: #f1f5f9;
+    color: #475569;
+    border-radius: 8px;
+    text-decoration: none;
+    font-size: 13px;
+}
+
+.teacher-summary {
+    color: #64748b;
+    font-size: 13px;
+    margin-bottom: 15px;
+}
+
+.teacher-table-wrapper {
+    width: 100%;
+    overflow-x: auto;
+}
+
+.teacher-directory table {
+    width: 100%;
+    min-width: 950px;
+    border-collapse: collapse;
+}
+
+.teacher-directory th {
+    background: #f8fafc;
+    color: #64748b;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    padding: 13px 12px;
+    text-align: left;
+    border-bottom: 1px solid #e5eaf0;
+}
+
+.teacher-directory td {
+    padding: 14px 12px;
+    font-size: 13px;
+    color: #334155;
+    border-bottom: 1px solid #edf0f4;
+    vertical-align: top;
+}
+
+.teacher-directory tr:hover td {
+    background: #fafcff;
+}
+
+.teacher-name {
+    font-weight: 700;
+    color: #2563eb;
+    text-decoration: none;
+}
+
+.teacher-name:hover {
+    text-decoration: underline;
+}
+
+.teacher-email {
+    font-size: 11px;
+    color: #94a3b8;
+    margin-top: 4px;
+}
+
+.teacher-subject-item {
+    display: inline-block;
+    background: #eff6ff;
+    color: #1d4ed8;
+    padding: 5px 9px;
+    border-radius: 6px;
+    font-size: 11px;
+    margin: 2px;
+}
+
+.teacher-student-item {
+    padding: 6px 0;
+    border-bottom: 1px dashed #e2e8f0;
+}
+
+.teacher-student-item:last-child {
+    border-bottom: none;
+}
+
+.teacher-student-name {
+    font-weight: 600;
+    color: #334155;
+}
+
+.teacher-student-subject {
+    color: #94a3b8;
+    font-size: 11px;
+    margin-top: 3px;
+}
+
+.teacher-status {
+    display: inline-block;
+    padding: 5px 10px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.teacher-active {
+    background: #dcfce7;
+    color: #15803d;
+}
+
+.teacher-inactive {
+    background: #fee2e2;
+    color: #b91c1c;
+}
+
+.teacher-profile-link {
+    display: inline-block;
+    text-decoration: none;
+    color: #2563eb;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.teacher-profile-link:hover {
+    text-decoration: underline;
+}
+
+.teacher-empty {
+    text-align: center;
+    padding: 35px 15px;
+    color: #94a3b8;
+}
+
+.teacher-pagination {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 20px;
+}
+
+.teacher-pagination a {
+    text-decoration: none;
+    padding: 8px 13px;
+    border: 1px solid #e2e8f0;
+    border-radius: 7px;
+    color: #334155;
+    font-size: 12px;
+}
+
+@media(max-width: 576px) {
+    .teacher-toolbar {
+        flex-direction: column;
+    }
+
+    .teacher-toolbar input,
+    .teacher-toolbar select {
+        width: 100%;
+    }
+}
+</style>
+
+
+<div class="teacher-directory">
+
+    <!-- SEARCH AND FILTERS -->
+
+    <form method="get"
+          action="{% url 'accounts:admin_teacher_directory' %}"
+          class="teacher-toolbar">
+
+        <input
+            type="text"
+            name="q"
+            placeholder="Search teacher, email or qualification..."
+            value="{{ search_query }}"
+        >
+
+        <select name="subject">
+
+            <option value="">All Subjects</option>
+
+            {% for subject in subjects %}
+
+                <option
+                    value="{{ subject.id }}"
+                    {% if selected_subject == subject.id|stringformat:"s" %}
+                        selected
+                    {% endif %}
+                >
+                    {{ subject.subject_name }}
+                </option>
+
+            {% endfor %}
+
+        </select>
+
+        <button type="submit" class="teacher-filter-btn">
+            Search
+        </button>
+
+        <a href="{% url 'accounts:admin_teacher_directory' %}"
+           class="teacher-reset-btn">
+            Reset
+        </a>
+
+    </form>
+
+
+    <!-- SUMMARY -->
+
+    <div class="teacher-summary">
+        Showing {{ page_obj.start_index }}–{{ page_obj.end_index }}
+        of {{ total_teachers }} matching teachers
+    </div>
+
+
+    <!-- TEACHER TABLE -->
+
+    <div class="teacher-table-wrapper">
+
+        <table>
+
+            <thead>
+                <tr>
+                    <th>Teacher</th>
+                    <th>Qualification</th>
+                    <th>Specialization</th>
+                    <th>Experience</th>
+                    <th>Assigned Subjects</th>
+                    <th>Assigned Students</th>
+                    <th>Status</th>
+                    <th>Profile</th>
+                </tr>
+            </thead>
+
+            <tbody>
+
+                {% for teacher in teachers %}
+
+                    <tr>
+
+                        <!-- TEACHER DETAILS -->
+
+                        <td>
+
+                            <a
+                                href="{% url 'teachers:teacher_update' teacher.pk %}"
+                                class="teacher-name"
+                            >
+                                {{ teacher.user.get_full_name|default:teacher.user.email }}
+                            </a>
+
+                            <div class="teacher-email">
+                                {{ teacher.user.email }}
+                            </div>
+
+                            <div class="teacher-email">
+                                Teacher ID: {{ teacher.pk }}
+                            </div>
+
+                        </td>
+
+
+                        <!-- QUALIFICATION -->
+
+                        <td>
+                            {{ teacher.qualification|default:"Not provided" }}
+                        </td>
+
+
+                        <!-- SPECIALIZATION -->
+
+                        <td>
+                            {{ teacher.specialization|default:"Not provided" }}
+                        </td>
+
+
+                        <!-- EXPERIENCE -->
+
+                        <td>
+                            {{ teacher.experience_years }} years
+                        </td>
+
+
+                        <!-- SUBJECTS -->
+
+                        <td>
+
+                            {% for mapping in teacher.subject_mappings.all %}
+
+                                {% if mapping.is_active %}
+
+                                    <span class="teacher-subject-item">
+                                        {{ mapping.subject.subject_name }}
+                                    </span>
+
+                                {% endif %}
+
+                            {% empty %}
+
+                                <span class="text-muted">
+                                    No subjects assigned
+                                </span>
+
+                            {% endfor %}
+
+                        </td>
+
+
+                        <!-- ASSIGNED STUDENTS -->
+
+                        <td>
+
+                            {% for mapping in teacher.student_mappings.all %}
+
+                                {% if mapping.is_active %}
+
+                                    <div class="teacher-student-item">
+
+                                        <div class="teacher-student-name">
+                                            {{ mapping.student.first_name }}
+                                            {{ mapping.student.last_name }}
+                                        </div>
+
+                                        <div class="teacher-student-subject">
+                                            {{ mapping.subject.subject_name }}
+                                        </div>
+
+                                    </div>
+
+                                {% endif %}
+
+                            {% empty %}
+
+                                <span class="text-muted">
+                                    No students assigned
+                                </span>
+
+                            {% endfor %}
+
+                        </td>
+
+
+                        <!-- STATUS -->
+
+                        <td>
+
+                            {% if teacher.is_active and teacher.user.is_active %}
+
+                                <span class="teacher-status teacher-active">
+                                    Active
+                                </span>
+
+                            {% else %}
+
+                                <span class="teacher-status teacher-inactive">
+                                    Inactive
+                                </span>
+
+                            {% endif %}
+
+                        </td>
+
+
+                        <!-- PROFILE -->
+
+                        <td>
+
+                            <a
+                                href="{% url 'teachers:teacher_update' teacher.pk %}"
+                                class="teacher-profile-link"
+                            >
+                                View Profile →
+                            </a>
+
+                        </td>
+
+                    </tr>
+
+                {% empty %}
+
+                    <tr>
+                        <td colspan="8">
+
+                            <div class="teacher-empty">
+
+                                <h6>No teachers found</h6>
+
+                                <p class="mb-0">
+                                    Try changing your search or subject filter.
+                                </p>
+
+                            </div>
+
+                        </td>
+                    </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+
+    <!-- PAGINATION -->
+
+    {% if page_obj.has_other_pages %}
+
+        <div class="teacher-pagination">
+
+            <div class="small text-muted">
+                Page {{ page_obj.number }}
+                of {{ page_obj.paginator.num_pages }}
+            </div>
+
+            <div class="d-flex gap-2">
+
+                {% if page_obj.has_previous %}
+
+                    <a href="?q={{ search_query|urlencode }}&subject={{ selected_subject }}&page={{ page_obj.previous_page_number }}">
+                        Previous
+                    </a>
+
+                {% endif %}
+
+                {% if page_obj.has_next %}
+
+                    <a href="?q={{ search_query|urlencode }}&subject={{ selected_subject }}&page={{ page_obj.next_page_number }}">
+                        Next
+                    </a>
+
+                {% endif %}
+
+            </div>
+
+        </div>
+
+    {% endif %}
+
+</div>

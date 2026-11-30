@@ -1,0 +1,6 @@
+{% comment %}
+  Consistent status badge.
+  Usage: {% include "components/status_badge.html" with variant="success" label="Active" %}
+  Variants: success, warning, danger, info, primary, neutral (default).
+{% endcomment %}
+<span class="badge-status badge-status--{{ variant|default:'neutral' }}">{{ label }}</span>

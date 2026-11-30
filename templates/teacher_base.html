@@ -1,0 +1,10 @@
+
+{% extends "layouts/dashboard_shell.html" %}
+{% load static %}
+
+{% block body_class %}app-body role-teacher{% endblock %}
+
+{% block extra_css %}
+    {{ block.super }}
+    <link rel="stylesheet" href="{% static 'css/teacher.css' %}?v=4">
+{% endblock %}

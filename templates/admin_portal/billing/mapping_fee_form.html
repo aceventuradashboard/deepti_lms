@@ -1,0 +1,7 @@
+{% extends "admin_base.html" %}
+{% block title %}Create Fee Report{% endblock %}
+{% block page_title %}Create Fee Report{% endblock %}
+{% block page_subtitle %}<p class="page-subtitle">{{ mapping.student }} · {{ mapping.subject }} · {{ mapping.teacher }}</p>{% endblock %}
+{% block content %}
+<div class="card border-0 shadow-sm"><div class="card-body p-4"><form method="post">{% csrf_token %}<input type="hidden" name="academic_mapping" value="{{ mapping.pk }}"><div class="row g-3"><div class="col-md-6"><label class="form-label">Billing period from</label><input type="date" name="start_date" class="form-control" required></div><div class="col-md-6"><label class="form-label">Billing period to</label><input type="date" name="end_date" class="form-control" required></div><div class="col-md-6"><label class="form-label">Payment due date</label><input type="date" name="notification_date" class="form-control" required></div><div class="col-12"><label class="form-label">Message to parent</label><textarea name="parent_message" class="form-control" rows="3" placeholder="Your fee statement is ready. Please complete the payment."></textarea></div></div><div class="mt-4 d-flex gap-2"><button class="btn btn-primary">Create Fee Report</button><a href="{% url 'billing:cycle_list' %}" class="btn btn-light">Cancel</a></div></form></div></div>
+{% endblock %}

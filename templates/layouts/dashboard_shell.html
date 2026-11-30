@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% comment %}
+  Shared authenticated layout (sidebar + navbar + content area).
+  The three role bases (admin_base, teacher_base, parent_base) extend this file
+  and only set the portal label and role class.
+{% endcomment %}
+
+{% block body_class %}app-body {% block role_class %}{% endblock %}{% endblock %}
+
+{% block body %}
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <div class="app-shell">
+    {% include "components/sidebar.html" %}
+    <div class="sidebar-backdrop" data-sidebar-backdrop></div>
+
+    <div class="app-main">
+      {% include "components/navbar.html" %}
+
+      <main id="main-content" class="app-content" tabindex="-1">
+        {% include "components/breadcrumbs.html" %}
+        {% include "components/alerts.html" %}
+
+        {% block page_header %}
+          <div class="page-header">
+            <div>
+              <h1 class="page-title">{% block page_title %}{% endblock %}</h1>
+              {% block page_subtitle %}{% endblock %}
+            </div>
+            <div>{% block page_actions %}{% endblock %}</div>
+          </div>
+        {% endblock %}
+
+        {% block content %}{% endblock %}
+      </main>
+    </div>
+  </div>
+
+  {% include "components/modal_confirm.html" %}
+{% endblock %}

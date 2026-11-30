@@ -1,0 +1,433 @@
+
+<style>
+.subject-directory {
+    width: 100%;
+}
+
+.subject-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 20px;
+}
+
+.subject-toolbar input,
+.subject-toolbar select {
+    flex: 1;
+    min-width: 170px;
+    padding: 10px 12px;
+    border: 1px solid #dce3eb;
+    border-radius: 8px;
+    font-size: 13px;
+}
+
+.subject-search-btn {
+    border: none;
+    border-radius: 8px;
+    padding: 10px 17px;
+    background: #2563eb;
+    color: white;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.subject-reset-btn {
+    display: inline-flex;
+    align-items: center;
+    padding: 10px 14px;
+    background: #f1f5f9;
+    color: #475569;
+    border-radius: 8px;
+    text-decoration: none;
+    font-size: 13px;
+}
+
+.subject-summary {
+    color: #64748b;
+    font-size: 13px;
+    margin-bottom: 15px;
+}
+
+.subject-table-wrapper {
+    width: 100%;
+    overflow-x: auto;
+}
+
+.subject-directory table {
+    width: 100%;
+    min-width: 850px;
+    border-collapse: collapse;
+}
+
+.subject-directory th {
+    background: #f8fafc;
+    color: #64748b;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    padding: 13px 12px;
+    text-align: left;
+    border-bottom: 1px solid #e5eaf0;
+}
+
+.subject-directory td {
+    padding: 15px 12px;
+    font-size: 13px;
+    color: #334155;
+    border-bottom: 1px solid #edf0f4;
+    vertical-align: top;
+}
+
+.subject-directory tr:hover td {
+    background: #fafcff;
+}
+
+.subject-code {
+    display: inline-block;
+    background: #eff6ff;
+    color: #1d4ed8;
+    padding: 5px 9px;
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.subject-name {
+    font-weight: 700;
+    color: #172033;
+}
+
+.subject-description {
+    font-size: 11px;
+    color: #94a3b8;
+    margin-top: 4px;
+    max-width: 240px;
+}
+
+.subject-teacher {
+    padding: 5px 0;
+    border-bottom: 1px dashed #e2e8f0;
+}
+
+.subject-teacher:last-child {
+    border-bottom: none;
+}
+
+.subject-teacher-name {
+    font-weight: 600;
+    color: #334155;
+}
+
+.subject-teacher-email {
+    font-size: 11px;
+    color: #94a3b8;
+    margin-top: 3px;
+}
+
+.subject-count {
+    font-size: 17px;
+    font-weight: 700;
+    color: #172033;
+}
+
+.subject-count-label {
+    font-size: 11px;
+    color: #94a3b8;
+}
+
+.subject-status {
+    display: inline-block;
+    padding: 5px 10px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.subject-active {
+    background: #dcfce7;
+    color: #15803d;
+}
+
+.subject-inactive {
+    background: #fee2e2;
+    color: #b91c1c;
+}
+
+.subject-empty {
+    text-align: center;
+    padding: 35px 15px;
+    color: #94a3b8;
+}
+
+.subject-pagination {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 20px;
+}
+
+.subject-pagination a {
+    text-decoration: none;
+    padding: 8px 13px;
+    border: 1px solid #e2e8f0;
+    border-radius: 7px;
+    color: #334155;
+    font-size: 12px;
+}
+
+@media(max-width: 576px) {
+    .subject-toolbar {
+        flex-direction: column;
+    }
+
+    .subject-toolbar input,
+    .subject-toolbar select {
+        width: 100%;
+    }
+}
+</style>
+
+
+<div class="subject-directory">
+
+    <!-- SEARCH AND FILTERS -->
+
+    <form method="get"
+          action="{% url 'accounts:admin_subject_directory' %}"
+          class="subject-toolbar">
+
+        <input
+            type="text"
+            name="q"
+            placeholder="Search subject name or code..."
+            value="{{ search_query }}"
+        >
+
+        <select name="status">
+
+            <option value="">All Status</option>
+
+            <option value="active"
+                {% if selected_status == "active" %}selected{% endif %}>
+                Active
+            </option>
+
+            <option value="inactive"
+                {% if selected_status == "inactive" %}selected{% endif %}>
+                Inactive
+            </option>
+
+        </select>
+
+        <button type="submit" class="subject-search-btn">
+            Search
+        </button>
+
+        <a href="{% url 'accounts:admin_subject_directory' %}"
+           class="subject-reset-btn">
+            Reset
+        </a>
+
+    </form>
+
+
+    <!-- SUMMARY -->
+
+    <div class="subject-summary">
+        Showing {{ page_obj.start_index }}–{{ page_obj.end_index }}
+        of {{ total_subjects }} matching subjects
+    </div>
+
+
+    <!-- SUBJECT TABLE -->
+
+    <div class="subject-table-wrapper">
+
+        <table>
+
+            <thead>
+                <tr>
+                    <th>Subject</th>
+                    <th>Subject Code</th>
+                    <th>Assigned Teachers</th>
+                    <th>Teacher Count</th>
+                    <th>Enrolled Students</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+
+            <tbody>
+
+                {% for subject in subjects %}
+
+                    <tr>
+
+                        <!-- SUBJECT NAME -->
+
+                        <td>
+                            <div class="subject-name">
+                                {{ subject.subject_name }}
+                            </div>
+
+                            <div class="subject-description">
+                                {{ subject.description|default:"No description available" }}
+                            </div>
+                        </td>
+
+
+                        <!-- SUBJECT CODE -->
+
+                        <td>
+                            <span class="subject-code">
+                                {{ subject.subject_code }}
+                            </span>
+                        </td>
+
+
+                        <!-- ASSIGNED TEACHERS -->
+
+                        <td>
+
+                            {% for mapping in subject.teacher_mappings.all %}
+
+                                {% if mapping.is_active and mapping.teacher.is_active and mapping.teacher.user.is_active %}
+
+                                    <div class="subject-teacher">
+
+                                        <div class="subject-teacher-name">
+                                            {{ mapping.teacher.user.get_full_name }}
+                                        </div>
+
+                                        <div class="subject-teacher-email">
+                                            {{ mapping.teacher.user.email }}
+                                        </div>
+
+                                    </div>
+
+                                {% endif %}
+
+                            {% empty %}
+
+                                <span class="text-muted">
+                                    No teachers assigned
+                                </span>
+
+                            {% endfor %}
+
+                        </td>
+
+
+                        <!-- TEACHER COUNT -->
+
+                        <td>
+                            <div class="subject-count">
+                                {{ subject.teacher_count }}
+                            </div>
+
+                            <div class="subject-count-label">
+                                Teachers
+                            </div>
+                        </td>
+
+
+                        <!-- STUDENT COUNT -->
+
+                        <td>
+                            <div class="subject-count">
+                                {{ subject.student_count }}
+                            </div>
+
+                            <div class="subject-count-label">
+                                Students
+                            </div>
+                        </td>
+
+
+                        <!-- STATUS -->
+
+                        <td>
+
+                            {% if subject.is_active %}
+
+                                <span class="subject-status subject-active">
+                                    Active
+                                </span>
+
+                            {% else %}
+
+                                <span class="subject-status subject-inactive">
+                                    Inactive
+                                </span>
+
+                            {% endif %}
+
+                        </td>
+
+                    </tr>
+
+                {% empty %}
+
+                    <tr>
+                        <td colspan="6">
+
+                            <div class="subject-empty">
+
+                                <h6>No subjects found</h6>
+
+                                <p class="mb-0">
+                                    Try changing your search or status filter.
+                                </p>
+
+                            </div>
+
+                        </td>
+                    </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+
+    <!-- PAGINATION -->
+
+    {% if page_obj.has_other_pages %}
+
+        <div class="subject-pagination">
+
+            <div class="small text-muted">
+                Page {{ page_obj.number }}
+                of {{ page_obj.paginator.num_pages }}
+            </div>
+
+            <div class="d-flex gap-2">
+
+                {% if page_obj.has_previous %}
+
+                    <a href="?q={{ search_query|urlencode }}&status={{ selected_status }}&page={{ page_obj.previous_page_number }}">
+                        Previous
+                    </a>
+
+                {% endif %}
+
+                {% if page_obj.has_next %}
+
+                    <a href="?q={{ search_query|urlencode }}&status={{ selected_status }}&page={{ page_obj.next_page_number }}">
+                        Next
+                    </a>
+
+                {% endif %}
+
+            </div>
+
+        </div>
+
+    {% endif %}
+
+</div>

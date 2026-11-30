@@ -1,0 +1,11 @@
+{% if messages %}
+  <div class="alert-stack" role="region" aria-label="Notifications">
+    {% for message in messages %}
+      <div class="alert alert-{{ message.level_tag|default:'info' }} alert-dismissible fade show"
+           role="{% if message.level_tag == 'danger' %}alert{% else %}status{% endif %}">
+        {{ message }}
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+      </div>
+    {% endfor %}
+  </div>
+{% endif %}

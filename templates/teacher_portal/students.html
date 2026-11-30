@@ -1,0 +1,401 @@
+
+{% extends "teacher_base.html" %}
+{% load static %}
+
+{% block title %}My Students{% endblock %}
+
+{% block content %}
+
+<div class="teacher-page students-page">
+
+    <!-- PAGE HEADER -->
+
+    <div class="teacher-page-heading">
+
+        <div>
+            <span class="teacher-eyebrow">TEACHING MANAGEMENT</span>
+
+            <h1>My Students</h1>
+
+            <p>
+                Manage your assigned students and monitor their learning journey.
+            </p>
+        </div>
+
+        <div class="students-page-icon">
+            <i class="bi bi-people"></i>
+        </div>
+
+    </div>
+
+
+    <!-- STUDENT STATISTICS -->
+
+    <div class="students-stat-grid">
+
+        <div class="students-stat-card">
+
+            <div class="students-stat-icon">
+                <i class="bi bi-people"></i>
+            </div>
+
+            <div>
+                <span>Total Students</span>
+
+                <h2>{{ total_students|stringformat:"02d" }}</h2>
+
+                <small>Your assigned student portfolio</small>
+            </div>
+
+        </div>
+
+
+        <div class="students-stat-card">
+
+            <div class="students-stat-icon active">
+                <i class="bi bi-person-check"></i>
+            </div>
+
+            <div>
+                <span>Active Students</span>
+
+                <h2>{{ active_students|stringformat:"02d" }}</h2>
+
+                <small>Currently active learners</small>
+            </div>
+
+        </div>
+
+
+        <div class="students-stat-card">
+
+            <div class="students-stat-icon inactive">
+                <i class="bi bi-person-dash"></i>
+            </div>
+
+            <div>
+                <span>Inactive Students</span>
+
+                <h2>{{ inactive_students|stringformat:"02d" }}</h2>
+
+                <small>Inactive student profiles</small>
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <!-- STUDENT DIRECTORY -->
+
+    <section class="students-directory-panel">
+
+        <div class="students-directory-header">
+
+            <div>
+                <span class="teacher-eyebrow">YOUR LEARNERS</span>
+
+                <h2>Student Directory</h2>
+
+                <p>
+                    Students assigned to your teaching profile.
+                </p>
+            </div>
+
+            <span class="students-directory-count">
+                {{ page_obj.paginator.count }} Students
+            </span>
+
+        </div>
+
+
+        <!-- SEARCH AND FILTERS -->
+
+        <form method="get" class="students-filter-form">
+
+            <div class="students-search">
+
+                <i class="bi bi-search"></i>
+
+                <input
+                    type="text"
+                    name="search"
+                    value="{{ search }}"
+                    placeholder="Search by student name, ID or subject..."
+                >
+
+            </div>
+
+
+            <select name="status" class="students-status-filter">
+
+                <option
+                    value="active"
+                    {% if status == "active" %}selected{% endif %}
+                >
+                    Active Students
+                </option>
+
+                <option
+                    value="inactive"
+                    {% if status == "inactive" %}selected{% endif %}
+                >
+                    Inactive Students
+                </option>
+
+                <option
+                    value="all"
+                    {% if status == "all" %}selected{% endif %}
+                >
+                    All Students
+                </option>
+
+            </select>
+
+
+            <button type="submit" class="students-filter-button">
+                <i class="bi bi-funnel"></i>
+                Apply Filters
+            </button>
+
+
+            {% if search or status != "active" %}
+
+                <a
+                    href="{% url 'accounts:teacher_students' %}"
+                    class="students-clear-filter"
+                >
+                    Clear
+                </a>
+
+            {% endif %}
+
+        </form>
+
+
+        <!-- RESULTS SUMMARY -->
+
+        <div class="students-results-heading">
+
+            <span>
+                Showing {{ students|length }} of
+                {{ page_obj.paginator.count }} matching students
+            </span>
+
+        </div>
+
+
+        <!-- STUDENT CARDS -->
+
+        <div class="students-grid">
+
+            {% for student in students %}
+
+                <article class="student-directory-card">
+
+                    <a
+                        href="{% url 'accounts:teacher_student_detail' student.pk %}"
+                        class="student-card-main-link"
+                        aria-label="View {{ student.first_name }} {{ student.last_name }} profile"
+                    >
+
+                        <!-- CARD HEADER -->
+
+                        <div class="student-card-header">
+
+                            <div class="student-card-avatar">
+                                {{ student.first_name|slice:":1"|upper }}
+                            </div>
+
+                            {% if student.is_active %}
+
+                                <span class="teacher-status active">
+                                    <span class="status-dot"></span>
+                                    Active
+                                </span>
+
+                            {% else %}
+
+                                <span class="teacher-status inactive">
+                                    Inactive
+                                </span>
+
+                            {% endif %}
+
+                        </div>
+
+
+                        <!-- STUDENT IDENTITY -->
+
+                        <div class="student-card-identity">
+
+                            <h3>
+                                {{ student.first_name }}
+                                {{ student.last_name }}
+                            </h3>
+
+                            <span>
+                                ID: {{ student.student_code }}
+                            </span>
+
+                        </div>
+
+
+                        <!-- SUBJECTS -->
+
+                        <div class="student-card-subject-section">
+
+                            <span class="student-card-label">
+                                ASSIGNED SUBJECTS
+                            </span>
+
+                            <div class="student-card-subjects">
+
+                                {% for mapping in student.teacher_assignments %}
+
+                                    <span class="student-subject-tag">
+                                        {{ mapping.subject.subject_name }}
+                                    </span>
+
+                                {% empty %}
+
+                                    <span class="student-no-subjects">
+                                        No active subjects
+                                    </span>
+
+                                {% endfor %}
+
+                            </div>
+
+                        </div>
+
+
+                        <!-- PARENT INFORMATION -->
+
+                        <div class="student-card-parent">
+
+                            <div class="student-parent-icon">
+                                <i class="bi bi-person"></i>
+                            </div>
+
+                            <div>
+                                <span>Parent / Guardian</span>
+
+                                <strong>
+                                    {{ student.parent.get_full_name|default:student.parent.email }}
+                                </strong>
+                            </div>
+
+                        </div>
+
+
+                        <!-- CARD FOOTER -->
+
+                        <div class="student-card-footer">
+
+                            <span>View Student Profile</span>
+
+                            <i class="bi bi-arrow-up-right"></i>
+
+                        </div>
+
+                    </a>
+
+                </article>
+
+
+            {% empty %}
+
+                <div class="students-empty-state">
+
+                    <div class="students-empty-icon">
+                        <i class="bi bi-people"></i>
+                    </div>
+
+                    <h3>No students found</h3>
+
+                    <p>
+                        No students match your current search or filter.
+                    </p>
+
+                    {% if search or status != "active" %}
+
+                        <a href="{% url 'accounts:teacher_students' %}">
+                            Clear filters
+                        </a>
+
+                    {% endif %}
+
+                </div>
+
+            {% endfor %}
+
+        </div>
+
+
+        <!-- PAGINATION -->
+
+        {% if page_obj.has_other_pages %}
+
+            <div class="students-pagination">
+
+                <div class="students-pagination-info">
+
+                    Page {{ page_obj.number }}
+                    of {{ page_obj.paginator.num_pages }}
+
+                </div>
+
+
+                <div class="students-pagination-actions">
+
+                    {% if page_obj.has_previous %}
+
+                        <a
+                            href="?page={{ page_obj.previous_page_number }}&search={{ search|urlencode }}&status={{ status|urlencode }}"
+                            class="students-page-button"
+                        >
+                            <i class="bi bi-chevron-left"></i>
+                            Previous
+                        </a>
+
+                    {% else %}
+
+                        <span class="students-page-button disabled">
+                            <i class="bi bi-chevron-left"></i>
+                            Previous
+                        </span>
+
+                    {% endif %}
+
+
+                    {% if page_obj.has_next %}
+
+                        <a
+                            href="?page={{ page_obj.next_page_number }}&search={{ search|urlencode }}&status={{ status|urlencode }}"
+                            class="students-page-button"
+                        >
+                            Next
+                            <i class="bi bi-chevron-right"></i>
+                        </a>
+
+                    {% else %}
+
+                        <span class="students-page-button disabled">
+                            Next
+                            <i class="bi bi-chevron-right"></i>
+                        </span>
+
+                    {% endif %}
+
+                </div>
+
+            </div>
+
+        {% endif %}
+
+    </section>
+
+</div>
+
+{% endblock %}

@@ -1,0 +1,707 @@
+
+/* ============================================================
+   LMS ADMIN PORTAL - COMPLETE ADMIN THEME
+   File: static/css/admin.css
+   Scope: Admin portal only
+   ============================================================ */
+
+/* ---------- ADMIN DESIGN TOKENS ---------- */
+
+body.role-admin {
+    --role-accent: #a98508;
+    --role-accent-soft: #fbf5dc;
+
+    --admin-primary: #a98508;
+    --admin-primary-dark: #2445b5;
+    --admin-bg: #f5f7fb;
+    --admin-surface: #ffffff;
+    --admin-border: #e8ecf3;
+    --admin-text: #172033;
+    --admin-muted: #788398;
+    --admin-radius: 13px;
+
+    background: var(--admin-bg);
+    color: var(--admin-text);
+    font-family: Inter, "Segoe UI", Arial, sans-serif;
+}
+
+/* ---------- PAGE LAYOUT ---------- */
+
+body.role-admin .app-content {
+    padding: 30px 34px;
+    background: var(--admin-bg);
+    min-height: calc(100vh - 64px);
+}
+
+body.role-admin .page-header {
+    margin-bottom: 25px;
+    align-items: center;
+}
+
+body.role-admin .page-title {
+    font-size: 25px;
+    font-weight: 700;
+    letter-spacing: -0.5px;
+    color: #172033;
+}
+
+body.role-admin .page-subtitle {
+    font-size: 13px;
+    color: var(--admin-muted);
+    margin-top: 5px;
+}
+
+/* ---------- NAVBAR ---------- */
+
+body.role-admin .app-navbar {
+    height: 68px;
+    background: #ffffff;
+    border-bottom: 1px solid var(--admin-border);
+    padding: 0 30px;
+    box-shadow: 0 2px 8px rgba(20, 35, 70, 0.025);
+}
+
+body.role-admin .app-navbar a {
+    color: #26344c;
+}
+
+body.role-admin .app-navbar a:hover {
+    color: var(--admin-primary);
+    text-decoration: none;
+}
+
+/* ---------- SIDEBAR ---------- */
+
+body.role-admin .app-sidebar {
+    background: #17233d;
+    color: #d5deed;
+    width: 260px;
+    border-right: 1px solid rgba(255,255,255,.05);
+}
+
+body.role-admin .app-sidebar a {
+    color: #c5d0e2;
+    text-decoration: none;
+    transition: all .2s ease;
+}
+
+body.role-admin .app-sidebar a:hover {
+    color: #ffffff;
+}
+
+body.role-admin .app-sidebar .active,
+body.role-admin .app-sidebar a[aria-current="page"] {
+    background: rgba(80, 117, 220, .22);
+    color: #ffffff;
+    border-radius: 8px;
+}
+
+/* ---------- CARDS ---------- */
+
+body.role-admin .card,
+body.role-admin .table-card {
+    background: #ffffff;
+    border: 1px solid var(--admin-border);
+    border-radius: var(--admin-radius);
+    box-shadow: 0 3px 12px rgba(30, 45, 75, .035);
+    overflow: hidden;
+}
+
+body.role-admin .card-header {
+    background: #ffffff;
+    border-bottom: 1px solid var(--admin-border);
+    padding: 17px 21px;
+    color: #1b2940;
+    font-size: 15px;
+    font-weight: 650;
+}
+
+body.role-admin .card-body {
+    padding: 22px;
+}
+
+body.role-admin .card-footer {
+    background: #ffffff;
+    border-top: 1px solid var(--admin-border);
+    padding: 14px 20px;
+}
+
+/* ---------- BUTTONS ---------- */
+
+body.role-admin .btn {
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    padding: 9px 16px;
+    min-height: 38px;
+    transition: all .2s ease;
+}
+
+body.role-admin .btn-primary {
+    background: var(--admin-primary);
+    border-color: var(--admin-primary);
+    color: #ffffff;
+    box-shadow: 0 2px 5px rgba(49, 87, 213, .12);
+}
+
+body.role-admin .btn-primary:hover {
+    background: var(--admin-primary-dark);
+    border-color: var(--admin-primary-dark);
+    transform: translateY(-1px);
+}
+
+body.role-admin .btn-outline-primary {
+    color: var(--admin-primary);
+    border-color: #cbd6f8;
+    background: #ffffff;
+}
+
+body.role-admin .btn-outline-primary:hover {
+    background: #fbf5dc;
+    color: var(--admin-primary-dark);
+    border-color: var(--admin-primary);
+}
+
+body.role-admin .btn-outline-secondary,
+body.role-admin .btn-light {
+    border-color: var(--admin-border);
+    color: #46536a;
+    background: #ffffff;
+}
+
+body.role-admin .btn-outline-secondary:hover,
+body.role-admin .btn-light:hover {
+    background: #f4f6fa;
+    border-color: #cbd3e1;
+}
+
+body.role-admin .btn-outline-danger {
+    border-color: #f0caca;
+}
+
+body.role-admin .btn-sm {
+    padding: 6px 11px;
+    min-height: 32px;
+    font-size: 12px;
+}
+
+/* ---------- FORMS ---------- */
+
+body.role-admin .form-label {
+    display: block;
+    font-size: 13px;
+    font-weight: 600;
+    color: #344158;
+    margin-bottom: 7px;
+}
+
+body.role-admin .form-control,
+body.role-admin .form-select {
+    min-height: 43px;
+    border: 1px solid #dce2ec;
+    border-radius: 8px;
+    background-color: #ffffff;
+    color: #26344c;
+    font-size: 13px;
+    padding: 9px 12px;
+    box-shadow: none;
+    transition: border-color .2s, box-shadow .2s;
+}
+
+body.role-admin textarea.form-control {
+    min-height: 100px;
+}
+
+body.role-admin .form-control::placeholder {
+    color: #a3adbd;
+}
+
+body.role-admin .form-control:focus,
+body.role-admin .form-select:focus {
+    border-color: #7895ed;
+    box-shadow: 0 0 0 3px rgba(49, 87, 213, .10);
+    outline: none;
+}
+
+body.role-admin .form-check {
+    margin-bottom: 9px;
+}
+
+body.role-admin .form-check-input {
+    border-color: #b9c4d5;
+    cursor: pointer;
+}
+
+body.role-admin .form-check-input:checked {
+    background-color: var(--admin-primary);
+    border-color: var(--admin-primary);
+}
+
+body.role-admin .form-check-label {
+    color: #45536b;
+    font-size: 13px;
+}
+
+/* ---------- TABLES ---------- */
+
+body.role-admin .table-responsive {
+    border-radius: 0 0 var(--admin-radius) var(--admin-radius);
+}
+
+body.role-admin table.table {
+    margin-bottom: 0;
+    color: #354158;
+    font-size: 13px;
+    vertical-align: middle;
+}
+
+body.role-admin table.table thead th {
+    background: #f7f9fc;
+    color: #758198;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .55px;
+    padding: 15px 16px;
+    border-bottom: 1px solid var(--admin-border);
+    border-top: none;
+    white-space: nowrap;
+}
+
+body.role-admin table.table tbody td {
+    padding: 14px 16px;
+    border-bottom: 1px solid #edf0f5;
+    color: #3b4960;
+}
+
+body.role-admin table.table tbody tr {
+    transition: background .15s ease;
+}
+
+body.role-admin table.table tbody tr:hover {
+    background: #f7f9ff;
+}
+
+body.role-admin table.table tbody tr:last-child td {
+    border-bottom: none;
+}
+
+body.role-admin .table-light,
+body.role-admin .table-light th {
+    --bs-table-bg: #f7f9fc;
+}
+
+/* ---------- BADGES ---------- */
+
+body.role-admin .badge {
+    border-radius: 6px;
+    padding: 6px 9px;
+    font-size: 11px;
+    font-weight: 650;
+    letter-spacing: .1px;
+}
+
+body.role-admin .bg-success {
+    background: #e7f7ed !important;
+    color: #168348 !important;
+}
+
+body.role-admin .bg-danger {
+    background: #fff0f0 !important;
+    color: #d04444 !important;
+}
+
+body.role-admin .bg-primary {
+    background: #fbf5dc !important;
+    color: #a98508 !important;
+}
+
+body.role-admin .bg-info {
+    background: #e8f6fc !important;
+    color: #1682aa !important;
+}
+
+body.role-admin .bg-secondary {
+    background: #edf0f4 !important;
+    color: #5e6a7d !important;
+}
+
+/* ---------- ALERTS ---------- */
+
+body.role-admin .alert {
+    border-radius: 9px;
+    border: 1px solid transparent;
+    padding: 13px 16px;
+    font-size: 13px;
+}
+
+body.role-admin .alert-success {
+    background: #edfaf2;
+    border-color: #c9efd7;
+    color: #167642;
+}
+
+body.role-admin .alert-danger {
+    background: #fff1f1;
+    border-color: #f5d0d0;
+    color: #b93838;
+}
+
+body.role-admin .alert-info {
+    background: #eef7ff;
+    border-color: #d1e8ff;
+    color: #24618d;
+}
+
+/* ---------- SEARCH AND FILTERS ---------- */
+
+body.role-admin .card .form-control,
+body.role-admin .card .form-select {
+    background-color: #ffffff;
+}
+
+body.role-admin .input-group-text {
+    background: #f7f9fc;
+    border-color: #dce2ec;
+    color: #78869b;
+    font-size: 13px;
+}
+
+/* ---------- PAGINATION ---------- */
+
+body.role-admin .pagination {
+    gap: 5px;
+    margin-bottom: 0;
+}
+
+body.role-admin .page-link {
+    border: 1px solid var(--admin-border);
+    border-radius: 7px !important;
+    color: #506079;
+    font-size: 12px;
+    padding: 7px 12px;
+}
+
+body.role-admin .page-item.active .page-link {
+    background: var(--admin-primary);
+    border-color: var(--admin-primary);
+    color: #ffffff;
+}
+
+body.role-admin .page-link:hover {
+    background: #fbf5dc;
+    color: var(--admin-primary);
+}
+
+/* ---------- DASHBOARD HEADER ---------- */
+
+body.role-admin .dashboard-date {
+    color: #8792a5;
+    font-size: 12px;
+}
+
+/* ---------- DASHBOARD KPI CARDS ---------- */
+
+body.role-admin .dashboard-kpi {
+    height: 100%;
+    min-height: 145px;
+    padding: 20px;
+    background: #ffffff;
+    border: 1px solid var(--admin-border);
+    border-radius: 13px;
+    box-shadow: 0 3px 12px rgba(30, 45, 75, .035);
+    transition: transform .2s ease, box-shadow .2s ease;
+    cursor: default;
+}
+
+body.role-admin [data-directory-url].dashboard-kpi {
+    cursor: pointer;
+}
+
+body.role-admin .dashboard-kpi:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 9px 22px rgba(30, 45, 75, .075);
+}
+
+body.role-admin .kpi-icon {
+    width: 40px;
+    height: 40px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 10px;
+    font-size: 18px;
+    margin-bottom: 13px;
+}
+
+body.role-admin .icon-blue {
+    background: #fbf5dc;
+    color: #a98508;
+}
+
+body.role-admin .icon-purple {
+    background: #f2edff;
+    color: #7954c7;
+}
+
+body.role-admin .icon-green {
+    background: #e9f8ef;
+    color: #19945a;
+}
+
+body.role-admin .icon-orange {
+    background: #fff3e8;
+    color: #dc852e;
+}
+
+body.role-admin .kpi-number {
+    font-size: 27px;
+    line-height: 1.2;
+    font-weight: 750;
+    color: #19263d;
+    letter-spacing: -.7px;
+    margin-bottom: 5px;
+    font-variant-numeric: tabular-nums;
+}
+
+body.role-admin .kpi-label {
+    font-size: 13px;
+    color: #56637a;
+    font-weight: 600;
+}
+
+body.role-admin .kpi-description {
+    color: #929db0;
+    font-size: 11px;
+    margin-top: 4px;
+}
+
+/* ---------- DASHBOARD SESSION SUMMARY ---------- */
+
+body.role-admin .dashboard-section {
+    background: #ffffff;
+    border: 1px solid var(--admin-border);
+    border-radius: 13px;
+    margin-bottom: 22px;
+    overflow: hidden;
+    box-shadow: 0 3px 12px rgba(30, 45, 75, .035);
+}
+
+body.role-admin .section-heading {
+    padding: 17px 21px;
+    border-bottom: 1px solid var(--admin-border);
+    background: #ffffff;
+}
+
+body.role-admin .section-heading h5 {
+    font-size: 15px;
+    font-weight: 700;
+    color: #243149;
+    margin: 0;
+}
+
+body.role-admin .section-content {
+    padding: 0 21px;
+}
+
+body.role-admin .session-row {
+    display: grid;
+    grid-template-columns: 1.2fr 1fr 1fr 1fr auto;
+    gap: 20px;
+    align-items: center;
+    padding: 17px 0;
+    border-bottom: 1px solid #edf0f5;
+}
+
+body.role-admin .session-row:last-child {
+    border-bottom: none;
+}
+
+body.role-admin .session-label {
+    color: #98a2b3;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: .6px;
+    text-transform: uppercase;
+    margin-bottom: 5px;
+}
+
+body.role-admin .session-value {
+    color: #344158;
+    font-size: 12px;
+    font-weight: 650;
+}
+
+body.role-admin .session-subtext {
+    color: #98a2b3;
+    font-size: 11px;
+    margin-top: 3px;
+}
+
+body.role-admin .status-pill {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 6px 11px;
+    border-radius: 20px;
+    font-size: 10px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+body.role-admin .status-ongoing {
+    background: #e7f8ed;
+    color: #16834a;
+}
+
+body.role-admin .status-upcoming {
+    background: #fbf5dc;
+    color: #a98508;
+}
+
+body.role-admin .status-completed {
+    background: #eff1f5;
+    color: #68758a;
+}
+
+body.role-admin .status-cancelled {
+    background: #fff0f0;
+    color: #c74444;
+}
+
+body.role-admin .status-missed {
+    background: #fff4e7;
+    color: #b86a19;
+}
+
+body.role-admin .session-link {
+    display: inline-block;
+    margin-top: 7px;
+    font-size: 11px;
+    font-weight: 650;
+    color: var(--admin-primary);
+}
+
+body.role-admin .empty-state {
+    padding: 35px 20px;
+    color: #99a4b5;
+    font-size: 13px;
+    text-align: center;
+}
+
+/* ---------- MAPPING FORMS ---------- */
+
+body.role-admin .mapping-row {
+    background: #f8faff;
+    border: 1px solid #e4eaf5;
+    border-radius: 10px;
+    padding: 17px !important;
+    margin-bottom: 12px;
+}
+
+body.role-admin hr {
+    border-color: #e8ecf3;
+    opacity: 1;
+}
+
+/* ---------- MODALS ---------- */
+
+body.role-admin .modal-content {
+    border: 1px solid var(--admin-border);
+    border-radius: 14px;
+    box-shadow: 0 15px 45px rgba(20, 35, 70, .16);
+    overflow: hidden;
+}
+
+body.role-admin .modal-header {
+    padding: 18px 22px;
+    border-bottom: 1px solid var(--admin-border);
+}
+
+body.role-admin .modal-title {
+    font-size: 16px;
+    font-weight: 700;
+}
+
+body.role-admin .modal-body {
+    padding: 22px;
+}
+
+/* ---------- FOCUS AND INTERACTION ---------- */
+
+body.role-admin a {
+    transition: color .15s ease;
+}
+
+body.role-admin :focus-visible {
+    outline: 3px solid rgba(49, 87, 213, .22);
+    outline-offset: 2px;
+}
+
+/* ---------- RESPONSIVE TABLET ---------- */
+
+@media (max-width: 991.98px) {
+    body.role-admin .app-content {
+        padding: 23px 20px;
+    }
+
+    body.role-admin .session-row {
+        grid-template-columns: 1fr 1fr;
+        gap: 14px;
+    }
+}
+
+/* ---------- RESPONSIVE MOBILE ---------- */
+
+@media (max-width: 575.98px) {
+    body.role-admin .app-content {
+        padding: 16px 12px;
+    }
+
+    body.role-admin .page-title {
+        font-size: 21px;
+    }
+
+    body.role-admin .app-navbar {
+        padding: 0 14px;
+    }
+
+    body.role-admin .card-body {
+        padding: 16px;
+    }
+
+    body.role-admin .dashboard-kpi {
+        min-height: 125px;
+        padding: 15px;
+    }
+
+    body.role-admin .kpi-number {
+        font-size: 23px;
+    }
+
+    body.role-admin .session-row {
+        grid-template-columns: 1fr;
+        gap: 12px;
+        padding: 15px 0;
+    }
+
+    body.role-admin .section-content {
+        padding: 0 15px;
+    }
+
+    body.role-admin .section-heading {
+        padding: 15px;
+    }
+
+    body.role-admin .table-card-toolbar {
+        padding: 14px;
+    }
+
+    body.role-admin .form-actions {
+        flex-direction: column-reverse;
+    }
+
+    body.role-admin .form-actions .btn {
+        width: 100%;
+    }
+}

@@ -1,0 +1,1762 @@
+
+/* =========================================================
+   PARENT PORTAL — MAIN THEME
+   ========================================================= */
+
+body.role-parent {
+    --parent-primary: #4f46e5;
+    --parent-primary-dark: #4338ca;
+    --parent-primary-soft: #eef2ff;
+    --parent-primary-light: #e0e7ff;
+
+    --parent-ink: #20283a;
+    --parent-text: #475467;
+    --parent-muted: #8490a2;
+
+    --parent-border: #e8ebf1;
+    --parent-background: #f7f8fc;
+    --parent-white: #ffffff;
+
+    --parent-success: #16845b;
+    --parent-success-bg: #eaf7f0;
+
+    --parent-warning: #b7791f;
+    --parent-warning-bg: #fff6e5;
+
+    --parent-danger: #c24145;
+    --parent-danger-bg: #fff0f0;
+
+    --parent-info: #3973b9;
+    --parent-info-bg: #edf5ff;
+
+    background: var(--parent-background);
+    color: var(--parent-ink);
+}
+
+
+/* =========================================================
+   MAIN DASHBOARD CONTAINER
+   ========================================================= */
+
+.parent-dashboard {
+    width: 100%;
+    max-width: 1500px;
+    margin: 0 auto;
+    padding-bottom: 35px;
+}
+
+.parent-dashboard * {
+    box-sizing: border-box;
+}
+
+.parent-dashboard h2,
+.parent-dashboard h3,
+.parent-dashboard p {
+    overflow-wrap: break-word;
+}
+
+.parent-dashboard a {
+    text-decoration: none;
+}
+
+
+/* =========================================================
+   WELCOME PANEL
+   ========================================================= */
+
+.parent-welcome-panel {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 25px;
+
+    padding: 28px 32px;
+    margin-bottom: 25px;
+
+    background: linear-gradient(120deg, #4f46e5 0%, #6366f1 100%);
+    border-radius: 16px;
+
+    color: #ffffff;
+    box-shadow: 0 8px 24px rgba(79, 70, 229, 0.13);
+}
+
+.parent-welcome-panel > div:first-child {
+    min-width: 0;
+}
+
+.parent-welcome-panel .parent-eyebrow {
+    color: rgba(255, 255, 255, 0.75);
+}
+
+.parent-welcome-panel h2 {
+    margin: 9px 0;
+    color: #ffffff;
+    font-size: 25px;
+    font-weight: 700;
+}
+
+.parent-welcome-panel p {
+    margin: 0;
+    color: rgba(255, 255, 255, 0.85);
+    font-size: 13px;
+}
+
+.parent-eyebrow {
+    display: block;
+    color: var(--parent-muted);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 1px;
+}
+
+
+/* =========================================================
+   CHILD SWITCHER
+   ========================================================= */
+
+.parent-child-switcher {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    width: 210px;
+    flex-shrink: 0;
+}
+
+.parent-child-switcher label {
+    color: rgba(255, 255, 255, 0.85);
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.parent-child-switcher .form-select {
+    min-height: 42px;
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    border-radius: 8px;
+    background-color: rgba(255, 255, 255, 0.96);
+    color: var(--parent-ink);
+    font-size: 12px;
+    box-shadow: none;
+}
+
+.parent-child-switcher .form-select:focus {
+    border-color: #ffffff;
+    box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.2);
+}
+
+
+/* =========================================================
+   SINGLE CHILD PROFILE CHIP
+   ========================================================= */
+
+.parent-student-chip {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+
+    padding: 10px 15px;
+    min-width: 190px;
+
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.13);
+}
+
+.parent-student-avatar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 39px;
+    height: 39px;
+    flex-shrink: 0;
+
+    border-radius: 50%;
+    background: #ffffff;
+    color: var(--parent-primary);
+
+    font-size: 16px;
+    font-weight: 700;
+}
+
+.parent-student-chip strong,
+.parent-student-chip small {
+    display: block;
+}
+
+.parent-student-chip strong {
+    color: #ffffff;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.parent-student-chip small {
+    margin-top: 3px;
+    color: rgba(255, 255, 255, 0.75);
+    font-size: 10px;
+}
+
+
+/* =========================================================
+   DASHBOARD TABS
+   ========================================================= */
+
+.parent-dashboard-tabs {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+
+    padding: 6px;
+    margin-bottom: 27px;
+
+    border: 1px solid var(--parent-border);
+    border-radius: 10px;
+    background: var(--parent-white);
+}
+
+.parent-dashboard-tabs a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+
+    min-height: 42px;
+    padding: 0 18px;
+
+    border-radius: 7px;
+    color: var(--parent-muted);
+
+    font-size: 12px;
+    font-weight: 600;
+
+    transition: all 0.2s ease;
+}
+
+.parent-dashboard-tabs a:hover {
+    background: var(--parent-primary-soft);
+    color: var(--parent-primary);
+}
+
+.parent-dashboard-tabs a.is-active {
+    background: var(--parent-primary);
+    color: #ffffff;
+}
+
+.parent-dashboard-tabs a i {
+    font-size: 15px;
+}
+
+.parent-dashboard-tabs a span {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    min-width: 21px;
+    height: 21px;
+    padding: 0 6px;
+
+    border-radius: 20px;
+    background: rgba(79, 70, 229, 0.1);
+    color: var(--parent-primary);
+
+    font-size: 10px;
+}
+
+.parent-dashboard-tabs a.is-active span {
+    background: rgba(255, 255, 255, 0.2);
+    color: #ffffff;
+}
+
+
+/* =========================================================
+   COMMON SECTION STYLING
+   ========================================================= */
+
+.parent-section {
+    margin-bottom: 28px;
+}
+
+.parent-section-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 15px;
+
+    margin-bottom: 20px;
+}
+
+.parent-section-heading h2 {
+    margin: 6px 0;
+    color: var(--parent-ink);
+    font-size: 19px;
+    font-weight: 700;
+}
+
+.parent-section-heading p {
+    margin: 0;
+    color: var(--parent-muted);
+    font-size: 12px;
+    line-height: 1.6;
+}
+
+.parent-date-pill,
+.parent-count-pill {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+
+    padding: 8px 13px;
+    flex-shrink: 0;
+
+    border: 1px solid var(--parent-border);
+    border-radius: 30px;
+    background: var(--parent-white);
+
+    color: var(--parent-text);
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.parent-date-pill i {
+    color: var(--parent-primary);
+}
+
+.parent-count-pill {
+    border-color: var(--parent-primary-light);
+    background: var(--parent-primary-soft);
+    color: var(--parent-primary);
+}
+
+
+/* =========================================================
+   TODAY'S SESSION GRID
+   ========================================================= */
+
+.parent-session-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 17px;
+}
+
+.parent-session-card {
+    min-width: 0;
+    padding: 21px;
+
+    border: 1px solid var(--parent-border);
+    border-radius: 13px;
+    background: var(--parent-white);
+
+    box-shadow: 0 3px 12px rgba(30, 41, 59, 0.025);
+
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.parent-session-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 7px 20px rgba(30, 41, 59, 0.06);
+}
+
+.parent-session-card-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+
+    margin-bottom: 17px;
+}
+
+.parent-course-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 43px;
+    height: 43px;
+    flex-shrink: 0;
+
+    border-radius: 11px;
+    background: var(--parent-primary-soft);
+    color: var(--parent-primary);
+
+    font-size: 19px;
+}
+
+.parent-session-card h3 {
+    margin: 0 0 6px;
+    color: var(--parent-ink);
+    font-size: 15px;
+    font-weight: 700;
+}
+
+.parent-session-teacher {
+    margin: 0 0 13px;
+    color: var(--parent-muted);
+    font-size: 11px;
+}
+
+.parent-session-time {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+
+    padding: 11px 12px;
+    margin-bottom: 15px;
+
+    border-radius: 8px;
+    background: #f7f8fc;
+
+    color: var(--parent-text);
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.parent-session-time i {
+    color: var(--parent-primary);
+    font-size: 14px;
+}
+
+
+/* =========================================================
+   SESSION STATUS BADGES
+   ========================================================= */
+
+.parent-status {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+
+    padding: 6px 10px;
+    flex-shrink: 0;
+
+    border-radius: 30px;
+
+    font-size: 10px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.parent-status--success {
+    background: var(--parent-success-bg);
+    color: var(--parent-success);
+}
+
+.parent-status--warning {
+    background: var(--parent-warning-bg);
+    color: var(--parent-warning);
+}
+
+.parent-status--danger {
+    background: var(--parent-danger-bg);
+    color: var(--parent-danger);
+}
+
+.parent-status--info {
+    background: var(--parent-info-bg);
+    color: var(--parent-info);
+}
+
+
+/* =========================================================
+   ATTENDANCE INFORMATION
+   ========================================================= */
+
+.parent-attendance-line {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+
+    padding: 12px 0;
+    border-top: 1px solid var(--parent-border);
+}
+
+.parent-attendance-line > span:first-child {
+    color: var(--parent-text);
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.parent-pending-note {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+
+    padding: 11px 12px;
+    margin: 12px 0;
+
+    border: 1px solid #f5e7c8;
+    border-radius: 8px;
+    background: #fffaf0;
+
+    color: #96702e;
+    font-size: 10px;
+    line-height: 1.6;
+}
+
+.parent-pending-note i {
+    margin-top: 1px;
+    font-size: 13px;
+}
+
+
+/* =========================================================
+   TEACHER UPDATES AND REMARKS
+   ========================================================= */
+
+.parent-update-box {
+    padding: 13px;
+    margin-top: 12px;
+
+    border: 1px solid #e8eaff;
+    border-left: 3px solid var(--parent-primary);
+    border-radius: 7px;
+    background: #f8f8ff;
+}
+
+.parent-update-box strong {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+
+    margin-bottom: 8px;
+
+    color: var(--parent-primary-dark);
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.parent-update-box strong i {
+    font-size: 13px;
+}
+
+.parent-update-box p {
+    margin: 0 0 7px;
+    color: var(--parent-text);
+    font-size: 11px;
+    line-height: 1.7;
+}
+
+.parent-update-box p:last-child {
+    margin-bottom: 0;
+}
+
+.parent-update-box p b {
+    color: var(--parent-ink);
+}
+
+
+/* =========================================================
+   SESSION RESOURCES
+   ========================================================= */
+
+.parent-resource-list {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+
+    padding: 13px;
+    margin-top: 12px;
+
+    border: 1px solid var(--parent-border);
+    border-radius: 8px;
+    background: #ffffff;
+}
+
+.parent-resource-list > strong {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+
+    margin-bottom: 2px;
+
+    color: var(--parent-ink);
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.parent-resource-list > strong i {
+    color: var(--parent-primary);
+}
+
+.parent-resource-list a {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+
+    padding: 8px 10px;
+
+    border-radius: 6px;
+    background: #f7f8fc;
+
+    color: var(--parent-primary);
+    font-size: 10px;
+    font-weight: 600;
+
+    transition: background 0.2s ease;
+}
+
+.parent-resource-list a:hover {
+    background: var(--parent-primary-soft);
+}
+
+.parent-resource-list a i {
+    font-size: 14px;
+}
+
+
+/* =========================================================
+   EMPTY STATES
+   ========================================================= */
+
+.parent-empty-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+
+    padding: 55px 20px;
+
+    border: 1px dashed #dce1eb;
+    border-radius: 13px;
+    background: var(--parent-white);
+
+    text-align: center;
+}
+
+.parent-empty-state > span {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 57px;
+    height: 57px;
+    margin-bottom: 15px;
+
+    border-radius: 15px;
+    background: var(--parent-primary-soft);
+    color: var(--parent-primary);
+
+    font-size: 24px;
+}
+
+.parent-empty-state h3 {
+    margin: 0 0 7px;
+    color: var(--parent-ink);
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.parent-empty-state p {
+    max-width: 420px;
+    margin: 0;
+
+    color: var(--parent-muted);
+    font-size: 11px;
+    line-height: 1.7;
+}
+
+.parent-empty-state--compact {
+    padding: 25px 15px;
+}
+
+.parent-empty-state--compact p {
+    font-size: 11px;
+}
+
+
+/* =========================================================
+   FEE AND REMINDER SECTION
+   ========================================================= */
+
+.parent-reminder-grid {
+    display: grid;
+    grid-template-columns: 1.5fr 1fr;
+    gap: 17px;
+
+    margin: 25px 0 30px;
+}
+
+.parent-fee-reminder,
+.parent-notice-card {
+    display: flex;
+    align-items: flex-start;
+    gap: 17px;
+
+    padding: 22px;
+
+    border: 1px solid var(--parent-border);
+    border-radius: 13px;
+    background: var(--parent-white);
+
+    box-shadow: 0 3px 12px rgba(30, 41, 59, 0.025);
+}
+
+.parent-fee-reminder {
+    background: linear-gradient(135deg, #ffffff 0%, #f5f5ff 100%);
+    border-color: #e3e5ff;
+}
+
+.parent-reminder-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 45px;
+    height: 45px;
+    flex-shrink: 0;
+
+    border-radius: 11px;
+    background: var(--parent-primary);
+    color: #ffffff;
+
+    font-size: 19px;
+}
+
+.parent-reminder-icon--soft {
+    background: var(--parent-primary-soft);
+    color: var(--parent-primary);
+}
+
+.parent-fee-copy {
+    flex: 1;
+    min-width: 0;
+}
+
+.parent-fee-copy h2 {
+    margin: 8px 0;
+    color: var(--parent-primary);
+    font-size: 26px;
+    font-weight: 750;
+}
+
+.parent-fee-copy p {
+    margin: 0 0 8px;
+    color: var(--parent-text);
+    font-size: 11px;
+    line-height: 1.6;
+}
+
+.parent-fee-copy small {
+    display: block;
+    color: var(--parent-muted);
+    font-size: 10px;
+    line-height: 1.6;
+}
+
+.parent-text-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+
+    flex-shrink: 0;
+    align-self: flex-end;
+
+    color: var(--parent-primary);
+    font-size: 10px;
+    font-weight: 700;
+}
+
+.parent-text-link:hover {
+    color: var(--parent-primary-dark);
+}
+
+.parent-notice-card {
+    align-items: center;
+}
+
+.parent-notice-card h3 {
+    margin: 7px 0;
+    color: var(--parent-ink);
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.parent-notice-card p {
+    margin: 0;
+    color: var(--parent-muted);
+    font-size: 11px;
+    line-height: 1.6;
+}
+
+
+/* =========================================================
+   ENROLLED COURSES GRID
+   ========================================================= */
+
+.parent-course-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 17px;
+}
+
+.parent-course-card {
+    display: flex;
+    flex-direction: column;
+
+    min-width: 0;
+    padding: 21px;
+
+    border: 1px solid var(--parent-border);
+    border-radius: 13px;
+    background: var(--parent-white);
+
+    color: var(--parent-ink);
+
+    box-shadow: 0 3px 12px rgba(30, 41, 59, 0.025);
+
+    transition: transform 0.2s ease, box-shadow 0.2s ease,
+                border-color 0.2s ease;
+}
+
+.parent-course-card:hover {
+    transform: translateY(-3px);
+    border-color: #c8c9f7;
+    color: var(--parent-ink);
+    box-shadow: 0 8px 23px rgba(79, 70, 229, 0.08);
+}
+
+.parent-course-card-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+
+    margin-bottom: 17px;
+}
+
+.parent-course-card-top .parent-course-icon {
+    width: 45px;
+    height: 45px;
+}
+
+.parent-course-open {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 30px;
+    height: 30px;
+
+    border-radius: 8px;
+    background: #f5f6fb;
+    color: var(--parent-muted);
+
+    transition: all 0.2s ease;
+}
+
+.parent-course-card:hover .parent-course-open {
+    background: var(--parent-primary-soft);
+    color: var(--parent-primary);
+}
+
+.parent-course-card h3 {
+    margin: 0 0 7px;
+    color: var(--parent-ink);
+    font-size: 15px;
+    font-weight: 700;
+}
+
+.parent-course-card .parent-session-teacher {
+    margin-bottom: 17px;
+}
+
+.parent-course-facts {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+
+    padding: 13px 0;
+    border-top: 1px solid var(--parent-border);
+}
+
+.parent-course-facts > span {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.parent-course-facts small {
+    color: var(--parent-muted);
+    font-size: 10px;
+}
+
+.parent-course-facts strong {
+    color: var(--parent-ink);
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.parent-course-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+
+    padding: 13px 0;
+    margin-top: auto;
+
+    border-top: 1px solid var(--parent-border);
+}
+
+.parent-course-footer span {
+    color: var(--parent-muted);
+    font-size: 10px;
+}
+
+.parent-course-footer strong {
+    color: var(--parent-primary);
+    font-size: 15px;
+    font-weight: 700;
+}
+
+.parent-next-session {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+
+    padding: 10px;
+
+    border-radius: 7px;
+    background: #f6f7fc;
+
+    color: var(--parent-text);
+    font-size: 10px;
+    line-height: 1.5;
+}
+
+.parent-next-session i {
+    color: var(--parent-primary);
+    font-size: 13px;
+}
+
+
+/* =========================================================
+   RECENT ACTIVITY
+   ========================================================= */
+
+.parent-activity-list {
+    overflow: hidden;
+
+    border: 1px solid var(--parent-border);
+    border-radius: 12px;
+    background: var(--parent-white);
+}
+
+.parent-activity-row {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+
+    padding: 17px 20px;
+
+    border-bottom: 1px solid var(--parent-border);
+}
+
+.parent-activity-row:last-child {
+    border-bottom: 0;
+}
+
+.parent-activity-date {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+
+    width: 47px;
+    height: 49px;
+    flex-shrink: 0;
+
+    border-radius: 9px;
+    background: var(--parent-primary-soft);
+    color: var(--parent-primary);
+}
+
+.parent-activity-date strong {
+    font-size: 17px;
+    font-weight: 700;
+    line-height: 1.1;
+}
+
+.parent-activity-date small {
+    margin-top: 3px;
+    font-size: 9px;
+    font-weight: 700;
+    text-transform: uppercase;
+}
+
+.parent-activity-main {
+    flex: 1;
+    min-width: 0;
+}
+
+.parent-activity-main > strong,
+.parent-activity-main > small {
+    display: block;
+}
+
+.parent-activity-main > strong {
+    margin-bottom: 5px;
+    color: var(--parent-ink);
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.parent-activity-main > small {
+    color: var(--parent-muted);
+    font-size: 10px;
+}
+
+.parent-activity-main p {
+    margin: 7px 0 0;
+    color: var(--parent-text);
+    font-size: 10px;
+    line-height: 1.6;
+}
+
+
+/* =========================================================
+   GENERAL FORM AND LINK STYLING
+   ========================================================= */
+
+.parent-dashboard .form-control,
+.parent-dashboard .form-select {
+    border-color: var(--parent-border);
+    border-radius: 7px;
+    font-size: 12px;
+}
+
+.parent-dashboard .form-control:focus,
+.parent-dashboard .form-select:focus {
+    border-color: var(--parent-primary);
+    box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.09);
+}
+
+.parent-dashboard button,
+.parent-dashboard a {
+    -webkit-tap-highlight-color: transparent;
+}
+
+.parent-dashboard a:focus-visible,
+.parent-dashboard button:focus-visible,
+.parent-dashboard select:focus-visible {
+    outline: 3px solid rgba(79, 70, 229, 0.25);
+    outline-offset: 2px;
+}
+
+
+/* =========================================================
+   RESPONSIVE — TABLET
+   ========================================================= */
+
+@media (max-width: 1100px) {
+    .parent-course-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .parent-reminder-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+
+/* =========================================================
+   RESPONSIVE — MOBILE
+   ========================================================= */
+
+@media (max-width: 768px) {
+    .parent-dashboard {
+        padding-bottom: 20px;
+    }
+
+    .parent-welcome-panel {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 20px;
+
+        padding: 23px 20px;
+    }
+
+    .parent-welcome-panel h2 {
+        font-size: 21px;
+    }
+
+    .parent-child-switcher {
+        width: 100%;
+    }
+
+    .parent-student-chip {
+        width: 100%;
+    }
+
+    .parent-dashboard-tabs {
+        gap: 5px;
+        margin-bottom: 22px;
+    }
+
+    .parent-dashboard-tabs a {
+        flex: 1;
+        min-width: 0;
+        gap: 6px;
+        padding: 0 9px;
+
+        font-size: 10px;
+    }
+
+    .parent-dashboard-tabs a i {
+        font-size: 13px;
+    }
+
+    .parent-section-heading {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 12px;
+    }
+
+    .parent-section-heading h2 {
+        font-size: 17px;
+    }
+
+    .parent-session-grid,
+    .parent-course-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .parent-session-card,
+    .parent-course-card {
+        padding: 17px;
+    }
+
+    .parent-reminder-grid {
+        grid-template-columns: 1fr;
+        gap: 12px;
+    }
+
+    .parent-fee-reminder {
+        flex-wrap: wrap;
+        padding: 18px;
+    }
+
+    .parent-fee-copy {
+        flex-basis: calc(100% - 65px);
+    }
+
+    .parent-text-link {
+        margin-left: 62px;
+        align-self: auto;
+    }
+
+    .parent-notice-card {
+        padding: 18px;
+    }
+
+    .parent-activity-row {
+        align-items: flex-start;
+        gap: 11px;
+        padding: 14px;
+    }
+
+    .parent-activity-row > .parent-status {
+        margin-left: auto;
+    }
+}
+
+
+/* =========================================================
+   RESPONSIVE — SMALL MOBILE
+   ========================================================= */
+
+@media (max-width: 480px) {
+    .parent-welcome-panel {
+        padding: 20px 16px;
+        border-radius: 12px;
+    }
+
+    .parent-welcome-panel h2 {
+        font-size: 19px;
+    }
+
+    .parent-welcome-panel p {
+        font-size: 11px;
+    }
+
+    .parent-dashboard-tabs a {
+        flex-direction: column;
+        min-height: 55px;
+        gap: 4px;
+        padding: 7px 4px;
+    }
+
+    .parent-dashboard-tabs a span {
+        min-width: 17px;
+        height: 17px;
+        font-size: 9px;
+    }
+
+    .parent-session-card-top {
+        align-items: flex-start;
+    }
+
+    .parent-status {
+        font-size: 9px;
+        padding: 5px 8px;
+    }
+
+    .parent-fee-reminder,
+    .parent-notice-card {
+        gap: 12px;
+        padding: 15px;
+    }
+
+    .parent-reminder-icon {
+        width: 39px;
+        height: 39px;
+        font-size: 16px;
+    }
+
+    .parent-fee-copy h2 {
+        font-size: 22px;
+    }
+
+    .parent-text-link {
+        margin-left: 51px;
+    }
+
+    .parent-activity-row {
+        flex-wrap: wrap;
+    }
+
+    .parent-activity-main {
+        flex-basis: calc(100% - 65px);
+    }
+
+    .parent-activity-row > .parent-status {
+        margin-left: 58px;
+    }
+
+    .parent-empty-state {
+        padding: 40px 15px;
+    }
+}
+
+
+/* =========================================================
+   ACCESSIBILITY — REDUCED MOTION
+   ========================================================= */
+
+@media (prefers-reduced-motion: reduce) {
+    .parent-dashboard *,
+    .parent-dashboard *::before,
+    .parent-dashboard *::after {
+        scroll-behavior: auto !important;
+        transition-duration: 0.01ms !important;
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+    }
+}
+
+
+/* =========================================================
+   PARENT COURSE DETAIL PAGE
+   ========================================================= */
+
+.parent-course-detail-page {
+    padding-bottom: 40px;
+}
+
+/* Back navigation */
+
+.parent-back-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 20px;
+    color: var(--parent-primary);
+    font-size: 12px;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.parent-back-link:hover {
+    color: var(--parent-primary-dark);
+}
+
+/* Course header */
+
+.parent-course-hero {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    padding: 26px;
+    margin-bottom: 20px;
+    border: 1px solid var(--parent-border);
+    border-radius: 14px;
+    background: #fff;
+    box-shadow: 0 3px 12px rgba(30, 41, 59, .025);
+}
+
+.parent-course-icon--large {
+    width: 58px;
+    height: 58px;
+    font-size: 25px;
+}
+
+.parent-course-hero-copy {
+    flex: 1;
+    min-width: 0;
+}
+
+.parent-course-hero-copy h2 {
+    margin: 7px 0;
+    color: var(--parent-ink);
+    font-size: 23px;
+    font-weight: 700;
+}
+
+.parent-course-hero-copy p {
+    margin: 0;
+    color: var(--parent-muted);
+    font-size: 12px;
+}
+
+.parent-course-fee-chip {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 13px 18px;
+    border: 1px solid var(--parent-primary-light);
+    border-radius: 10px;
+    background: var(--parent-primary-soft);
+}
+
+.parent-course-fee-chip small {
+    color: var(--parent-muted);
+    font-size: 10px;
+}
+
+.parent-course-fee-chip strong {
+    color: var(--parent-primary);
+    font-size: 20px;
+}
+
+/* Session metrics */
+
+.parent-course-metrics {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+    margin-bottom: 20px;
+}
+
+.parent-course-metrics > div {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    padding: 20px;
+    border: 1px solid var(--parent-border);
+    border-radius: 11px;
+    background: #fff;
+}
+
+.parent-course-metrics small {
+    color: var(--parent-muted);
+    font-size: 11px;
+}
+
+.parent-course-metrics strong {
+    color: var(--parent-ink);
+    font-size: 25px;
+    font-weight: 700;
+}
+
+/* Fee calculation */
+
+.parent-fee-detail-card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    padding: 23px;
+    margin-bottom: 30px;
+    border: 1px solid #e3e5ff;
+    border-radius: 13px;
+    background: linear-gradient(120deg, #fff, #f5f5ff);
+}
+
+.parent-fee-detail-card h2 {
+    margin: 8px 0;
+    color: var(--parent-primary);
+    font-size: 27px;
+    font-weight: 750;
+}
+
+.parent-fee-detail-card p {
+    margin: 0 0 8px;
+    color: var(--parent-text);
+    font-size: 12px;
+}
+
+.parent-fee-detail-card small {
+    display: block;
+    color: var(--parent-muted);
+    font-size: 10px;
+    line-height: 1.6;
+}
+
+.parent-fee-detail-card .btn {
+    flex-shrink: 0;
+    border-radius: 7px;
+    font-size: 11px;
+    font-weight: 600;
+}
+
+/* Session history */
+
+.parent-session-history {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.parent-history-item {
+    overflow: hidden;
+    border: 1px solid var(--parent-border);
+    border-radius: 11px;
+    background: #fff;
+    box-shadow: 0 2px 8px rgba(30, 41, 59, .02);
+}
+
+.parent-history-item summary {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    padding: 17px 20px;
+    cursor: pointer;
+    list-style: none;
+}
+
+.parent-history-item summary::-webkit-details-marker {
+    display: none;
+}
+
+.parent-history-item summary:hover {
+    background: #fafaff;
+}
+
+.parent-history-date {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    width: 48px;
+    height: 49px;
+    flex-shrink: 0;
+    border-radius: 9px;
+    background: var(--parent-primary-soft);
+    color: var(--parent-primary);
+}
+
+.parent-history-date strong {
+    font-size: 18px;
+    line-height: 1.1;
+}
+
+.parent-history-date small {
+    margin-top: 3px;
+    font-size: 9px;
+}
+
+.parent-history-subject {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    flex: 1;
+    min-width: 0;
+}
+
+.parent-history-subject strong {
+    color: var(--parent-ink);
+    font-size: 12px;
+}
+
+.parent-history-subject small {
+    color: var(--parent-muted);
+    font-size: 10px;
+}
+
+.parent-history-attendance {
+    flex-shrink: 0;
+}
+
+.parent-history-chevron {
+    color: var(--parent-muted);
+    transition: transform .2s ease;
+}
+
+.parent-history-item[open] .parent-history-chevron {
+    transform: rotate(180deg);
+}
+
+.parent-history-content {
+    padding: 20px;
+    border-top: 1px solid var(--parent-border);
+    background: #fcfcff;
+}
+
+/* Teacher feedback */
+
+.parent-feedback-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    margin-top: 13px;
+}
+
+.parent-feedback-block {
+    padding: 15px;
+    border: 1px solid var(--parent-border);
+    border-radius: 8px;
+    background: #fff;
+}
+
+.parent-feedback-block--wide {
+    grid-column: 1 / -1;
+}
+
+.parent-feedback-block h4 {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    margin: 0 0 9px;
+    color: var(--parent-primary-dark);
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.parent-feedback-block p {
+    margin: 0;
+    color: var(--parent-text);
+    font-size: 11px;
+    line-height: 1.7;
+}
+
+.parent-muted-message {
+    margin: 10px 0;
+    color: var(--parent-muted);
+    font-size: 11px;
+    line-height: 1.6;
+}
+
+/* Resources inside course history */
+
+.parent-history-content .parent-resource-list {
+    margin-top: 15px;
+}
+
+.parent-history-content .parent-resource-list h4 {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    margin: 0 0 5px;
+    color: var(--parent-ink);
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.parent-history-content .parent-resource-list a {
+    justify-content: flex-start;
+}
+
+.parent-history-content .parent-resource-list a span {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+}
+
+.parent-history-content .parent-resource-list a small {
+    color: var(--parent-muted);
+    font-size: 9px;
+}
+
+/* Course detail responsive */
+
+@media (max-width: 768px) {
+    .parent-course-hero {
+        align-items: flex-start;
+        flex-wrap: wrap;
+        padding: 18px;
+    }
+
+    .parent-course-hero-copy {
+        flex-basis: calc(100% - 80px);
+    }
+
+    .parent-course-fee-chip {
+        width: 100%;
+    }
+
+    .parent-course-metrics {
+        grid-template-columns: 1fr;
+        gap: 10px;
+    }
+
+    .parent-course-metrics > div {
+        padding: 15px;
+    }
+
+    .parent-course-metrics strong {
+        font-size: 21px;
+    }
+
+    .parent-fee-detail-card {
+        align-items: flex-start;
+        flex-direction: column;
+        padding: 18px;
+    }
+
+    .parent-feedback-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .parent-feedback-block--wide {
+        grid-column: auto;
+    }
+
+    .parent-history-item summary {
+        gap: 10px;
+        padding: 14px;
+    }
+
+    .parent-history-content {
+        padding: 14px;
+    }
+}
+
+@media (max-width: 480px) {
+    .parent-history-date {
+        width: 40px;
+        height: 43px;
+    }
+
+    .parent-history-subject strong {
+        font-size: 10px;
+    }
+
+    .parent-history-attendance .parent-status {
+        font-size: 8px;
+        padding: 5px 7px;
+    }
+
+    .parent-history-item summary {
+        gap: 8px;
+    }
+}
+/* Parent attendance chart */
+
+.parent-attendance-chart {
+    background: #ffffff;
+    border: 1px solid #e5e7eb;
+    border-radius: 14px;
+    padding: 22px;
+    margin-bottom: 24px;
+}
+
+.parent-attendance-chart h3 {
+    font-size: 18px;
+    font-weight: 600;
+    margin-bottom: 20px;
+    color: #1f2937;
+}
+
+.parent-chart-container {
+    position: relative;
+    width: 100%;
+    height: 280px;
+}
+
+.parent-attendance-chart canvas {
+    width: 100% !important;
+    height: 100% !important;
+}
+
+/* Course resource count */
+
+.course-resource-count {
+    display: inline-flex;
+    align-items: center;
+    margin-top: 10px;
+    padding: 6px 12px;
+    border-radius: 20px;
+    background: #eef2ff;
+    color: #4338ca;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+/* Join class button */
+
+.join-meeting-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 10px 18px;
+    border: none;
+    border-radius: 8px;
+    background: #4f46e5;
+    color: #ffffff;
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+    transition: background 0.2s ease;
+}
+
+.join-meeting-btn:hover {
+    background: #4338ca;
+    color: #ffffff;
+}
+
+.join-meeting-btn.disabled,
+.join-meeting-btn:disabled {
+    background: #d1d5db;
+    color: #6b7280;
+    cursor: not-allowed;
+    opacity: 1;
+}
+
+.parent-chart-summary {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-around;
+    gap: 12px;
+    margin-top: 18px;
+    padding-top: 15px;
+    border-top: 1px solid var(--parent-border);
+}
+
+.parent-chart-summary span {
+    color: var(--parent-muted);
+    font-size: 11px;
+}
+
+.parent-chart-summary strong {
+    color: var(--parent-ink);
+    font-size: 13px;
+    margin-left: 4px;
+}
+
+.parent-session-meeting {
+    margin-top: 15px;
+}
+
+.parent-session-meeting .join-meeting-btn {
+    width: 100%;
+}
+
+.parent-course-card .join-meeting-btn {
+    width: 100%;
+    margin-top: 10px;
+    pointer-events: none;
+    text-align: center;
+}

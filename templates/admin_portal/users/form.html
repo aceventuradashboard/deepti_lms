@@ -1,0 +1,328 @@
+
+{% extends "admin_base.html" %}
+
+{% block title %}{{ page_heading }}{% endblock %}
+{% block page_title %}{{ page_heading }}{% endblock %}
+
+{% block page_subtitle %}
+<p class="page-subtitle">
+    {% if is_create %}
+        Create a new Divine Daivik Diksha account and configure the user's profile.
+    {% else %}
+        Update the account information.
+    {% endif %}
+</p>
+{% endblock %}
+
+{% block page_actions %}
+<a href="{% url 'accounts:user_list' %}" class="btn btn-outline-secondary">
+    <i class="bi bi-arrow-left me-1"></i> Back to Users
+</a>
+{% endblock %}
+
+{% block content %}
+
+<style>
+.user-form .section-heading {
+    font-size: 15px;
+    font-weight: 700;
+    color: #293247;
+    margin-bottom: 5px;
+}
+.user-form .section-description {
+    font-size: 13px;
+    color: #7a8291;
+    margin-bottom: 20px;
+}
+.user-form .form-label {
+    font-size: 13px;
+    font-weight: 600;
+    color: #41495a;
+}
+.user-form .form-control,
+.user-form .form-select {
+    min-height: 42px;
+    border-radius: 8px;
+}
+.user-form textarea.form-control {
+    min-height: 100px;
+}
+.user-form .teacher-section {
+    background: #f8f9ff;
+    border: 1px solid #e2e5ff;
+    border-radius: 12px;
+    padding: 22px;
+}
+.user-form .field-error {
+    color: #dc3545;
+    font-size: 12px;
+    margin-top: 4px;
+}
+</style>
+
+<div class="user-form">
+    <div class="row justify-content-center">
+        <div class="col-xl-9 col-lg-10">
+
+            <div class="card border-0 shadow-sm">
+
+                <div class="card-header bg-white py-3">
+                    <h5 class="mb-0 fw-semibold">
+                        <i class="bi bi-person-plus me-2"></i>
+                        {% if is_create %}
+                            Create User Account
+                        {% else %}
+                            Edit User Account
+                        {% endif %}
+                    </h5>
+                </div>
+
+                <div class="card-body p-4">
+
+                    <form method="POST" novalidate>
+                        {% csrf_token %}
+
+                        {% if form.non_field_errors %}
+                            <div class="alert alert-danger">
+                                {{ form.non_field_errors }}
+                            </div>
+                        {% endif %}
+
+                        <!-- PERSONAL INFORMATION -->
+                        <div class="mb-4">
+                            <h6 class="section-heading">Personal Information</h6>
+                            <p class="section-description">
+                                Enter the user's basic contact information.
+                            </p>
+
+                            <div class="row g-3">
+
+                                <div class="col-md-6">
+                                    <label class="form-label">
+                                        First Name <span class="text-danger">*</span>
+                                    </label>
+                                    {{ form.first_name }}
+                                    {% for error in form.first_name.errors %}
+                                        <div class="field-error">{{ error }}</div>
+                                    {% endfor %}
+                                </div>
+
+                                <div class="col-md-6">
+                                    <label class="form-label">Last Name</label>
+                                    {{ form.last_name }}
+                                    {% for error in form.last_name.errors %}
+                                        <div class="field-error">{{ error }}</div>
+                                    {% endfor %}
+                                </div>
+
+                                <div class="col-md-6">
+                                    <label class="form-label">
+                                        Email Address <span class="text-danger">*</span>
+                                    </label>
+                                    {{ form.email }}
+                                    {% for error in form.email.errors %}
+                                        <div class="field-error">{{ error }}</div>
+                                    {% endfor %}
+                                </div>
+
+                                <div class="col-md-6">
+                                    <label class="form-label">Phone Number</label>
+                                    {{ form.phone_number }}
+                                    {% for error in form.phone_number.errors %}
+                                        <div class="field-error">{{ error }}</div>
+                                    {% endfor %}
+                                </div>
+
+                            </div>
+                        </div>
+
+                        <hr class="my-4">
+
+                        <!-- ACCOUNT CONFIGURATION -->
+                        <div class="mb-4">
+                            <h6 class="section-heading">Account Configuration</h6>
+                            <p class="section-description">
+                                Choose the role and account status.
+                            </p>
+
+                            <div class="row g-3">
+
+                                <div class="col-md-6">
+                                    <label class="form-label">
+                                        User Role <span class="text-danger">*</span>
+                                    </label>
+                                    {{ form.role }}
+                                    {% for error in form.role.errors %}
+                                        <div class="field-error">{{ error }}</div>
+                                    {% endfor %}
+                                </div>
+
+                                <div class="col-md-6">
+                                    <label class="form-label d-block">Account Status</label>
+                                    <div class="form-check mt-2">
+                                        {{ form.is_active }}
+                                        <label class="form-check-label"
+                                               for="{{ form.is_active.id_for_label }}">
+                                            Active Account
+                                        </label>
+                                    </div>
+                                    {% for error in form.is_active.errors %}
+                                        <div class="field-error">{{ error }}</div>
+                                    {% endfor %}
+                                </div>
+
+                            </div>
+                        </div>
+
+                        <!-- TEACHER PROFILE -->
+                        <div id="teacherProfileSection"
+                             class="teacher-section mb-4"
+                             style="display:none;">
+
+                            <div class="d-flex align-items-center gap-3 mb-3">
+                                <div class="rounded-3 bg-white p-3 text-primary">
+                                    <i class="bi bi-person-video3 fs-4"></i>
+                                </div>
+                                <div>
+                                    <h6 class="section-heading mb-1">
+                                        Teacher Professional Profile
+                                    </h6>
+                                    <p class="section-description mb-0">
+                                        Professional details linked to this teacher account.
+                                    </p>
+                                </div>
+                            </div>
+
+                            <div class="row g-3">
+
+                                <div class="col-md-6">
+                                    <label class="form-label">Qualification</label>
+                                    {{ form.qualification }}
+                                    {% for error in form.qualification.errors %}
+                                        <div class="field-error">{{ error }}</div>
+                                    {% endfor %}
+                                </div>
+
+                                <div class="col-md-6">
+                                    <label class="form-label">Specialization</label>
+                                    {{ form.specialization }}
+                                    {% for error in form.specialization.errors %}
+                                        <div class="field-error">{{ error }}</div>
+                                    {% endfor %}
+                                </div>
+
+                                <div class="col-md-6">
+                                    <label class="form-label">Experience (Years)</label>
+                                    {{ form.experience_years }}
+                                    {% for error in form.experience_years.errors %}
+                                        <div class="field-error">{{ error }}</div>
+                                    {% endfor %}
+                                </div>
+
+                                <div class="col-12">
+                                    <label class="form-label">Teacher Bio</label>
+                                    {{ form.bio }}
+                                    {% for error in form.bio.errors %}
+                                        <div class="field-error">{{ error }}</div>
+                                    {% endfor %}
+                                </div>
+
+                            </div>
+
+                            <div class="alert alert-info small mt-3 mb-0">
+                                <i class="bi bi-info-circle me-2"></i>
+                                The teacher professional profile is saved with this user account.
+                                You can edit these details here. Subject mapping and
+                                LiveKit configuration are managed separately in Teacher Management.
+                            </div>
+
+                        </div>
+
+                        <!-- LOGIN CREDENTIALS -->
+                        {% if is_create %}
+                        <hr class="my-4">
+
+                        <div class="mb-3">
+                            <h6 class="section-heading">Login Credentials</h6>
+                            <p class="section-description">
+                                Set the initial password for this account.
+                            </p>
+
+                            <div class="row g-3">
+
+                                <div class="col-md-6">
+                                    <label class="form-label">
+                                        Temporary Password <span class="text-danger">*</span>
+                                    </label>
+                                    {{ form.password }}
+                                    {% for error in form.password.errors %}
+                                        <div class="field-error">{{ error }}</div>
+                                    {% endfor %}
+                                </div>
+
+                                <div class="col-md-6">
+                                    <label class="form-label">
+                                        Confirm Password <span class="text-danger">*</span>
+                                    </label>
+                                    {{ form.confirm_password }}
+                                    {% for error in form.confirm_password.errors %}
+                                        <div class="field-error">{{ error }}</div>
+                                    {% endfor %}
+                                </div>
+
+                            </div>
+
+                            <div class="alert alert-light border small mt-3 mb-0">
+                                <i class="bi bi-shield-lock me-2"></i>
+                                Share the temporary password securely with the user.
+                            </div>
+                        </div>
+                        {% endif %}
+
+                        <!-- ACTIONS -->
+                        <hr class="my-4">
+
+                        <div class="d-flex justify-content-end gap-2">
+                            <a href="{% url 'accounts:user_list' %}"
+                               class="btn btn-light border px-4">
+                                Cancel
+                            </a>
+
+                            <button type="submit" class="btn btn-primary px-4">
+                                <i class="bi bi-check-lg me-1"></i>
+                                {% if is_create %}
+                                    Create User
+                                {% else %}
+                                    Save Changes
+                                {% endif %}
+                            </button>
+                        </div>
+
+                    </form>
+
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const roleField = document.getElementById("id_role");
+    const teacherSection = document.getElementById("teacherProfileSection");
+
+    function toggleTeacherFields() {
+        if (!roleField || !teacherSection) return;
+
+        const isTeacher = roleField.value === "TEACHER";
+        teacherSection.style.display = isTeacher ? "block" : "none";
+    }
+
+    if (roleField) {
+        roleField.addEventListener("change", toggleTeacherFields);
+        toggleTeacherFields();
+    }
+});
+</script>
+
+{% endblock %}

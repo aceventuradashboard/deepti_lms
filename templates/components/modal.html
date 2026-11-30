@@ -1,0 +1,20 @@
+{% comment %}
+  Generic modal. Usage:
+    {% include "components/modal.html" with modal_id="infoModal" modal_title="Details" modal_body="Some text" %}
+  Open it with: <button data-bs-toggle="modal" data-bs-target="#infoModal">…</button>
+  For richer bodies, copy this markup into your template and replace the body.
+{% endcomment %}
+<div class="modal fade" id="{{ modal_id }}" tabindex="-1" aria-labelledby="{{ modal_id }}Label" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2 class="modal-title" id="{{ modal_id }}Label">{{ modal_title }}</h2>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">{{ modal_body }}</div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Close</button>
+      </div>
+    </div>
+  </div>
+</div>

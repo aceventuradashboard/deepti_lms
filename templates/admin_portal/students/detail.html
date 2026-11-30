@@ -1,0 +1,591 @@
+
+{% extends "admin_base.html" %}
+
+{% block title %}Student Profile{% endblock %}
+{% block page_title %}Student Profile{% endblock %}
+
+{% block page_subtitle %}
+<p class="page-subtitle">
+    Complete academic, timetable, attendance and session information.
+</p>
+{% endblock %}
+
+{% block page_actions %}
+<a href="{% url 'students:student_update' student.pk %}"
+   class="btn btn-primary">
+    <i class="bi bi-pencil me-1"></i> Edit Student
+</a>
+<a href="{% url 'students:student_list' %}"
+   class="btn btn-light border">
+    Back to Students
+</a>
+{% endblock %}
+
+{% block content %}
+
+<!-- STUDENT PROFILE -->
+
+<div class="card border-0 shadow-sm mb-4">
+    <div class="card-body">
+
+        <div class="d-flex justify-content-between flex-wrap">
+            <div>
+                <h4 class="fw-bold mb-1">
+                    {{ student.first_name }} {{ student.last_name }}
+                </h4>
+
+                <p class="text-muted mb-2">
+                    Student ID: {{ student.student_code }}
+                </p>
+
+                {% if student.is_active %}
+                    <span class="badge bg-success-subtle text-success">Active</span>
+                {% else %}
+                    <span class="badge bg-danger-subtle text-danger">Inactive</span>
+                {% endif %}
+            </div>
+
+            <div class="text-md-end mt-3 mt-md-0">
+                <div class="text-muted small">Parent Account</div>
+                <div class="fw-semibold">
+                    {{ student.parent.get_full_name|default:student.parent.email }}
+                </div>
+                <div class="text-muted">{{ student.parent.email }}</div>
+                <div class="text-muted">
+                    {{ student.parent.phone_number|default:"No parent phone provided" }}
+                </div>
+            </div>
+        </div>
+
+        <hr>
+
+        <div class="row g-3">
+            <div class="col-md-3">
+                <small class="text-muted">Date of Birth</small>
+                <div>{{ student.date_of_birth|date:"d M Y" }}</div>
+            </div>
+
+            <div class="col-md-3">
+                <small class="text-muted">Gender</small>
+                <div>{{ student.get_gender_display|default:"Not specified" }}</div>
+            </div>
+
+            <div class="col-md-3">
+                <small class="text-muted">Contact Number</small>
+                <div>{{ student.phone_number|default:"Not provided" }}</div>
+            </div>
+
+            <div class="col-md-3">
+                <small class="text-muted">Parent Contact</small>
+                <div>{{ student.parent.phone_number|default:student.parent.email }}</div>
+            </div>
+
+            <div class="col-md-12">
+                <small class="text-muted">Address</small>
+                <div>{{ student.address|default:"Not provided" }}</div>
+            </div>
+
+            {% if student.notes %}
+            <div class="col-md-12">
+                <small class="text-muted">Admin Notes</small>
+                <div>{{ student.notes }}</div>
+            </div>
+            {% endif %}
+        </div>
+
+    </div>
+</div>
+
+
+<!-- SUMMARY CARDS -->
+
+<div class="row g-3 mb-4">
+
+    <div class="col-6 col-md-3">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body">
+                <small class="text-muted">Active Courses</small>
+                <h3 class="fw-bold">{{ total_courses }}</h3>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-6 col-md-3">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body">
+                <small class="text-muted">Total Sessions</small>
+                <h3 class="fw-bold">{{ total_sessions }}</h3>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-6 col-md-3">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body">
+                <small class="text-muted">Completed Sessions</small>
+                <h3 class="fw-bold text-success">{{ completed_sessions }}</h3>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-6 col-md-3">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body">
+                <small class="text-muted">Missed Sessions</small>
+                <h3 class="fw-bold text-danger">{{ missed_sessions }}</h3>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-6 col-md-3">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body">
+                <small class="text-muted">Present</small>
+                <h3 class="fw-bold text-success">{{ present_sessions }}</h3>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-6 col-md-3">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body">
+                <small class="text-muted">Absent</small>
+                <h3 class="fw-bold text-danger">{{ absent_sessions }}</h3>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-6 col-md-3">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body">
+                <small class="text-muted">Teacher Remarks</small>
+                <h3 class="fw-bold">{{ total_remarks }}</h3>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-6 col-md-3">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body">
+                <small class="text-muted">Uploaded Session Notes</small>
+                <h3 class="fw-bold">{{ total_uploaded_notes }}</h3>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+
+<!-- ACADEMIC ASSIGNMENTS -->
+
+<div class="card border-0 shadow-sm mb-4">
+
+    <div class="card-header bg-white py-3">
+        <h5 class="mb-0 fw-semibold">Assigned Courses & Timetables</h5>
+    </div>
+
+    <div class="card-body">
+
+        {% for mapping in mappings %}
+
+        <div class="border rounded p-3 mb-3">
+
+            <div class="d-flex justify-content-between flex-wrap">
+                <div>
+                    <h6 class="fw-bold mb-1">
+                        {{ mapping.subject.subject_name }}
+                    </h6>
+
+                    <div class="text-muted small">
+                        Teacher:
+                        {{ mapping.teacher.user.get_full_name|default:mapping.teacher.user.email }}
+                    </div>
+                </div>
+
+                {% if mapping.is_active %}
+                    <span class="badge bg-success-subtle text-success">Active</span>
+                {% else %}
+                    <span class="badge bg-secondary-subtle text-secondary">Inactive</span>
+                {% endif %}
+            </div>
+
+            <hr>
+
+            <div class="row g-3">
+
+                <div class="col-md-4">
+                    <small class="text-muted">Fee Per Session</small>
+                    <div>
+                        {% if mapping.fee_per_session != None %}
+                            ₹{{ mapping.fee_per_session }}
+                        {% else %}
+                            Not configured
+                        {% endif %}
+                    </div>
+                </div>
+
+                <div class="col-md-4">
+                    <small class="text-muted">Billing Threshold</small>
+                    <div>
+                        {{ mapping.billing_threshold_sessions|default:"Not configured" }}
+                        {% if mapping.billing_threshold_sessions %}sessions{% endif %}
+                    </div>
+                </div>
+
+            </div>
+
+            {% if mapping.profile_timetable %}
+                <hr>
+
+                <h6 class="fw-semibold">Recurring Schedule</h6>
+
+                <div class="mb-2">
+                    <small class="text-muted">Meeting Link</small><br>
+                    <a href="{{ mapping.profile_timetable.meeting_link }}"
+                       target="_blank"
+                       rel="noopener noreferrer">
+                        Open Classroom
+                    </a>
+                </div>
+
+                <div class="mb-2">
+                    <small class="text-muted">Valid From</small>
+                    {{ mapping.profile_timetable.valid_from|date:"d M Y" }}
+
+                    {% if mapping.profile_timetable.valid_until %}
+                        – {{ mapping.profile_timetable.valid_until|date:"d M Y" }}
+                    {% else %}
+                        – No end date
+                    {% endif %}
+                </div>
+
+                <div class="table-responsive">
+                    <table class="table table-sm table-bordered mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Day</th>
+                                <th>Start Time</th>
+                                <th>End Time</th>
+                                <th>Duration</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+                            {% for slot in mapping.profile_slots %}
+                                <tr>
+                                    <td>{{ slot.get_day_of_week_display }}</td>
+                                    <td>{{ slot.start_time|time:"h:i A" }}</td>
+                                    <td>{{ slot.end_time|time:"h:i A" }}</td>
+                                    <td>{{ slot.duration_minutes }} minutes</td>
+                                    <td>
+                                        {% if slot.is_active %}
+                                            <span class="badge bg-success">Active</span>
+                                        {% else %}
+                                            <span class="badge bg-secondary">Inactive</span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                            {% empty %}
+                                <tr>
+                                    <td colspan="5" class="text-muted text-center">
+                                        No timetable slots configured.
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+
+            {% else %}
+                <div class="text-muted small mt-3">
+                    No recurring timetable configured.
+                </div>
+            {% endif %}
+
+        </div>
+
+        {% empty %}
+            <p class="text-muted mb-0">
+                No courses assigned to this student.
+            </p>
+        {% endfor %}
+
+    </div>
+</div>
+
+
+<!-- SESSION HISTORY AND ATTENDANCE -->
+
+<div class="card border-0 shadow-sm mb-4">
+
+    <div class="card-header bg-white py-3">
+        <h5 class="mb-0 fw-semibold">Class Session History & Attendance</h5>
+    </div>
+
+    <div class="card-body">
+
+        <div class="row g-3 mb-3">
+
+            <div class="col-md-3">
+                <div class="text-muted small">Scheduled</div>
+                <strong>{{ scheduled_sessions }}</strong>
+            </div>
+
+            <div class="col-md-3">
+                <div class="text-muted small">Cancelled</div>
+                <strong>{{ cancelled_sessions }}</strong>
+            </div>
+
+            <div class="col-md-3">
+                <div class="text-muted small">Present</div>
+                <strong class="text-success">{{ present_sessions }}</strong>
+            </div>
+
+            <div class="col-md-3">
+                <div class="text-muted small">Absent</div>
+                <strong class="text-danger">{{ absent_sessions }}</strong>
+            </div>
+
+        </div>
+
+        <div class="table-responsive">
+
+            <table class="table table-hover align-middle">
+
+                <thead class="table-light">
+                    <tr>
+                        <th>Date</th>
+                        <th>Time</th>
+                        <th>Subject</th>
+                        <th>Teacher</th>
+                        <th>Session Status</th>
+                        <th>Attendance</th>
+                        <th>Meeting</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                    {% for item in sessions %}
+
+                    <tr>
+
+                        <td>
+                            {{ item.session.scheduled_date|date:"d M Y" }}
+                        </td>
+
+                        <td>
+                            {{ item.session.start_time|time:"h:i A" }}
+                            –
+                            {{ item.session.end_time|time:"h:i A" }}
+                        </td>
+
+                        <td>
+                            {{ item.mapping.subject.subject_name }}
+                        </td>
+
+                        <td>
+                            {{ item.mapping.teacher.user.get_full_name|default:item.mapping.teacher.user.email }}
+                        </td>
+
+                        <td>
+                            {{ item.session.get_status_display }}
+                        </td>
+
+                        <td>
+                            {% if item.attendance %}
+                                {% if item.attendance.status == "PRESENT" %}
+                                    <span class="badge bg-success">Present</span>
+                                {% else %}
+                                    <span class="badge bg-danger">Absent</span>
+                                {% endif %}
+                            {% else %}
+                                <span class="badge bg-secondary">Not marked</span>
+                            {% endif %}
+                        </td>
+
+                        <td>
+                            {% if item.session.meeting_link %}
+                                <a href="{{ item.session.meeting_link }}"
+                                   target="_blank"
+                                   rel="noopener noreferrer">
+                                    Open
+                                </a>
+                            {% else %}
+                                <span class="text-muted">Unavailable</span>
+                            {% endif %}
+                        </td>
+
+                    </tr>
+
+                    {% empty %}
+
+                    <tr>
+                        <td colspan="7" class="text-center text-muted py-4">
+                            No class sessions have been generated yet.
+                        </td>
+                    </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+    </div>
+</div>
+
+
+<!-- TEACHER REMARKS AND LEARNING SUMMARY -->
+
+<div class="card border-0 shadow-sm mb-4">
+
+    <div class="card-header bg-white py-3">
+        <h5 class="mb-0 fw-semibold">Teacher Remarks & Learning Progress</h5>
+    </div>
+
+    <div class="card-body">
+
+        {% for item in sessions %}
+
+            {% if item.remark %}
+
+            <div class="border rounded p-3 mb-3">
+
+                <div class="d-flex justify-content-between flex-wrap mb-2">
+                    <div class="fw-semibold">
+                        {{ item.mapping.subject.subject_name }}
+                    </div>
+
+                    <small class="text-muted">
+                        {{ item.session.scheduled_date|date:"d M Y" }}
+                    </small>
+                </div>
+
+                <div class="mb-3">
+                    <small class="text-muted fw-semibold">Learning Summary</small>
+                    <p class="mb-0">{{ item.remark.learning_summary|linebreaksbr }}</p>
+                </div>
+
+                {% if item.remark.strengths %}
+                <div class="mb-3">
+                    <small class="text-muted fw-semibold">Strengths</small>
+                    <p class="mb-0">{{ item.remark.strengths|linebreaksbr }}</p>
+                </div>
+                {% endif %}
+
+                {% if item.remark.areas_to_improve %}
+                <div class="mb-3">
+                    <small class="text-muted fw-semibold">Areas to Improve</small>
+                    <p class="mb-0">{{ item.remark.areas_to_improve|linebreaksbr }}</p>
+                </div>
+                {% endif %}
+
+                {% if item.remark.homework %}
+                <div class="mb-3">
+                    <small class="text-muted fw-semibold">Homework</small>
+                    <p class="mb-0">{{ item.remark.homework|linebreaksbr }}</p>
+                </div>
+                {% endif %}
+
+                {% if item.remark.next_session_plan %}
+                <div>
+                    <small class="text-muted fw-semibold">Next Session Plan</small>
+                    <p class="mb-0">{{ item.remark.next_session_plan|linebreaksbr }}</p>
+                </div>
+                {% endif %}
+
+            </div>
+
+            {% endif %}
+
+        {% empty %}
+            <p class="text-muted mb-0">No teacher remarks available.</p>
+        {% endfor %}
+
+        {% if not total_remarks %}
+            <p class="text-muted mb-0">No teacher remarks have been recorded yet.</p>
+        {% endif %}
+
+    </div>
+</div>
+
+
+<!-- UPLOADED SESSION NOTES -->
+
+<div class="card border-0 shadow-sm mb-4">
+
+    <div class="card-header bg-white py-3">
+        <h5 class="mb-0 fw-semibold">Uploaded Session Notes & Materials</h5>
+    </div>
+
+    <div class="card-body">
+
+        {% for item in sessions %}
+
+            {% for note in item.notes %}
+
+                <div class="d-flex justify-content-between align-items-center flex-wrap border-bottom py-3">
+
+                    <div>
+                        <div class="fw-semibold">
+                            {{ note.description }}
+                        </div>
+
+                        <small class="text-muted">
+                            {{ item.mapping.subject.subject_name }}
+                            |
+                            {{ item.session.scheduled_date|date:"d M Y" }}
+                        </small>
+
+                        <div class="small text-muted">
+                            Uploaded {{ note.uploaded_at|date:"d M Y, h:i A" }}
+                        </div>
+                    </div>
+
+                    <a href="{{ note.file.url }}"
+                       target="_blank"
+                       rel="noopener noreferrer"
+                       class="btn btn-sm btn-outline-primary">
+                        View File
+                    </a>
+
+                </div>
+
+            {% endfor %}
+
+        {% endfor %}
+
+        {% if not total_uploaded_notes %}
+            <p class="text-muted mb-0">
+                No session notes or materials have been uploaded yet.
+            </p>
+        {% endif %}
+
+    </div>
+</div>
+
+
+<!-- BILLING PLACEHOLDER -->
+
+<div class="card border-0 shadow-sm mb-4">
+
+    <div class="card-header bg-white py-3">
+        <h5 class="mb-0 fw-semibold">Fees & Payment History</h5>
+    </div>
+
+    <div class="card-body">
+
+        <p class="text-muted mb-0">
+            Fee per session and billing thresholds are displayed under each
+            assigned course. Payment transactions and outstanding balances
+            will appear here when the billing and payment module is implemented.
+        </p>
+
+    </div>
+</div>
+
+{% endblock %}

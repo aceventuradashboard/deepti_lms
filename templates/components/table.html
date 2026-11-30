@@ -1,0 +1,29 @@
+{% comment %}
+  Simple responsive data table.
+  Usage: {% include "components/table.html" with columns=columns rows=rows caption="Students" empty_message="No students yet." %}
+    columns: list of header labels
+    rows:    list of lists (one inner list of cell values per row)
+  For richer cells (badges, buttons) write the markup directly using the
+  .table-card / .app-table classes from tables.css.
+{% endcomment %}
+<div class="table-card">
+  <div class="table-responsive">
+    <table class="table app-table">
+      {% if caption %}<caption>{{ caption }}</caption>{% endif %}
+      <thead>
+        <tr>{% for column in columns %}<th scope="col">{{ column }}</th>{% endfor %}</tr>
+      </thead>
+      <tbody>
+        {% for row in rows %}
+          <tr>{% for cell in row %}<td>{{ cell }}</td>{% endfor %}</tr>
+        {% empty %}
+          <tr>
+            <td colspan="{{ columns|length }}">
+              {% include "components/empty_state.html" with message=empty_message %}
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>

@@ -1,0 +1,20 @@
+{% comment %}
+  Generic form body: non-field errors, every field, and action buttons.
+  Usage: {% include "components/form.html" with form=form submit_label="Save" cancel_url=list_url %}
+  Wrap it in your own <form method="post">{% csrf_token %} … </form>.
+{% endcomment %}
+{% if form.non_field_errors %}
+  <div class="alert alert-danger" role="alert">
+    {% for error in form.non_field_errors %}<div>{{ error }}</div>{% endfor %}
+  </div>
+{% endif %}
+
+{% for field in form.visible_fields %}
+  {% include "components/form_field.html" with field=field %}
+{% endfor %}
+{% for field in form.hidden_fields %}{{ field }}{% endfor %}
+
+<div class="form-actions">
+  {% if cancel_url %}<a class="btn btn-outline-secondary" href="{{ cancel_url }}">Cancel</a>{% endif %}
+  <button type="submit" class="btn btn-primary">{{ submit_label|default:"Save" }}</button>
+</div>

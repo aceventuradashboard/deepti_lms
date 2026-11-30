@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% load static ui_tags %}
+
+{% block title %}Sign in{% endblock %}
+{% block body_class %}auth-body{% endblock %}
+
+{% block body %}
+<div class="auth-layout">
+  <aside class="auth-aside" aria-hidden="true">
+    <div class="auth-brand-lockup">
+      <img class="auth-brand-logo" src="{% static 'images/dddd-logo.png' %}" alt="Divine Daivik Diksha logo">
+      <span class="auth-brand-name">Divine Daivik Diksha</span>
+      <span class="auth-brand-tagline">Learn to breathe music</span>
+    </div>
+    <div>
+      <h2 class="auth-aside-title">Personal learning, one student at a time.</h2>
+      <p class="auth-aside-text">
+        Manage classes, schedules and progress for 1-to-1 learning in one place.
+      </p>
+    </div>
+    <small>&copy; {% now "Y" %} Divine Daivik Diksha</small>
+  </aside>
+
+  <main class="auth-main" id="main-content">
+    <div class="auth-card">
+      <div class="d-lg-none mb-4">
+        <div class="auth-brand-lockup auth-brand-lockup-mobile">
+          <img class="auth-brand-logo" src="{% static 'images/dddd-logo.png' %}" alt="Divine Daivik Diksha logo">
+          <span class="auth-brand-name">Divine Daivik Diksha</span>
+        </div>
+      </div>
+
+      <h1 class="h3 mb-1">Sign in</h1>
+      <p class="text-muted mb-4">Use the email address and password for your account.</p>
+
+      {% include "components/alerts.html" %}
+
+      <div class="app-card">
+        <div class="app-card-body">
+          <form method="post" novalidate>
+            {% csrf_token %}
+            {% if form.non_field_errors %}
+              <div class="alert alert-danger" role="alert">
+                {% for error in form.non_field_errors %}<div>{{ error }}</div>{% endfor %}
+              </div>
+            {% endif %}
+
+            {% include "components/form_field.html" with field=form.username %}
+
+            <div class="form-field">
+              <label class="form-label" for="{{ form.password.id_for_label }}">Password</label>
+              <div class="password-field">
+                {{ form.password|bootstrap_field }}
+                <button type="button" class="password-toggle"
+                        data-toggle-password="{{ form.password.id_for_label }}"
+                        aria-label="Show password">
+                  <i class="bi bi-eye" aria-hidden="true"></i>
+                </button>
+              </div>
+              {% if form.password.errors %}
+                <div class="invalid-feedback d-block" id="{{ form.password.auto_id }}_error">
+                  {% for error in form.password.errors %}{{ error }}{% endfor %}
+                </div>
+              {% endif %}
+            </div>
+
+            {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+
+            <button type="submit" class="btn btn-primary btn-block">Sign in</button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+{% endblock %}

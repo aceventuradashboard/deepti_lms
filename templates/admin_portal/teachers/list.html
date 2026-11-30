@@ -1,0 +1,464 @@
+{% extends "admin_base.html" %}
+
+{% block title %}Teacher Management{% endblock %}
+
+{% block page_title %}Teacher Management{% endblock %}
+
+{% block page_subtitle %}
+<p class="page-subtitle">
+    Manage teacher profiles, subject assignments and class sessions.
+</p>
+{% endblock %}
+
+{% block page_actions %}
+<a href="{% url 'accounts:user_create' %}" class="btn btn-primary">
+    <i class="bi bi-plus-lg me-1"></i>
+    Create Teacher Account
+</a>
+{% endblock %}
+
+{% block content %}
+
+<style>
+.teacher-dashboard .stat-card {
+    min-height: 105px;
+    border: 0;
+    border-radius: 12px;
+    box-shadow: 0 2px 8px rgba(20, 35, 60, .06);
+}
+
+.teacher-dashboard .stat-card .card-body {
+    padding: 15px 20px;
+}
+
+.teacher-dashboard .stat-number {
+    font-size: 25px;
+    line-height: 1.2;
+    font-weight: 700;
+    margin: 5px 0;
+}
+
+.teacher-dashboard .stat-icon {
+    font-size: 23px;
+}
+
+.teacher-dashboard .filter-card,
+.teacher-dashboard .table-card {
+    border: 0;
+    border-radius: 12px;
+    box-shadow: 0 2px 8px rgba(20, 35, 60, .06);
+}
+
+.teacher-dashboard .table thead th {
+    white-space: nowrap;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: .4px;
+    color: #64748b;
+    padding: 13px 12px;
+}
+
+.teacher-dashboard .table tbody td {
+    padding: 13px 12px;
+    font-size: 13px;
+    vertical-align: middle;
+}
+
+.teacher-dashboard .teacher-name {
+    font-weight: 600;
+    color: #24324a;
+}
+
+.teacher-dashboard .teacher-id {
+    font-size: 11px;
+    color: #8490a2;
+}
+
+.teacher-dashboard .subject-badge {
+    display: inline-block;
+    margin: 2px;
+    padding: 5px 8px;
+    border-radius: 6px;
+    background: #e5f6fc;
+    color: #087b9c;
+    font-size: 10px;
+    font-weight: 700;
+}
+
+.teacher-dashboard .session-status {
+    min-width: 105px;
+}
+
+.teacher-dashboard .session-description {
+    display: block;
+    font-size: 10px;
+    color: #8791a1;
+    margin-top: 4px;
+    line-height: 1.4;
+}
+
+.teacher-dashboard .action-buttons {
+    display: flex;
+    justify-content: flex-end;
+    gap: 5px;
+}
+
+.teacher-dashboard .action-buttons .btn {
+    width: 33px;
+    height: 33px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+}
+
+.teacher-dashboard .table-responsive {
+    border-radius: 0 0 12px 12px;
+}
+
+@media (max-width: 767px) {
+    .teacher-dashboard .stat-card {
+        min-height: 90px;
+    }
+}
+</style>
+
+<div class="teacher-dashboard">
+
+    <!-- KPI CARDS -->
+    <div class="row g-3 mb-4">
+
+        <div class="col-md-4">
+            <div class="card stat-card">
+                <div class="card-body d-flex justify-content-between align-items-center">
+                    <div>
+                        <div class="text-muted small">Total Teachers</div>
+                        <div class="stat-number">{{ total_teachers }}</div>
+                    </div>
+                    <i class="bi bi-people stat-icon text-primary"></i>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card stat-card">
+                <div class="card-body d-flex justify-content-between align-items-center">
+                    <div>
+                        <div class="text-muted small">Active Teachers</div>
+                        <div class="stat-number text-success">{{ active_teachers }}</div>
+                    </div>
+                    <i class="bi bi-person-check stat-icon text-success"></i>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card stat-card">
+                <div class="card-body d-flex justify-content-between align-items-center">
+                    <div>
+                        <div class="text-muted small">Inactive Teachers</div>
+                        <div class="stat-number text-danger">{{ inactive_teachers }}</div>
+                    </div>
+                    <i class="bi bi-person-x stat-icon text-danger"></i>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- SEARCH AND FILTERS -->
+    <div class="card filter-card mb-4">
+        <div class="card-body p-3">
+
+            <form method="GET">
+                <div class="row g-3 align-items-end">
+
+                    <div class="col-md-7">
+                        <label class="form-label small fw-semibold">
+                            Search Teachers
+                        </label>
+
+                        <input
+                            type="text"
+                            name="q"
+                            class="form-control"
+                            placeholder="Search by name, email, qualification or specialization"
+                            value="{{ search_query }}"
+                        >
+                    </div>
+
+                    <div class="col-md-3">
+                        <label class="form-label small fw-semibold">
+                            Status
+                        </label>
+
+                        <select name="status" class="form-select">
+                            <option value="">All Status</option>
+
+                            <option value="active"
+                                {% if selected_status == "active" %}selected{% endif %}>
+                                Active
+                            </option>
+
+                            <option value="inactive"
+                                {% if selected_status == "inactive" %}selected{% endif %}>
+                                Inactive
+                            </option>
+                        </select>
+                    </div>
+
+                    <div class="col-md-2 d-flex gap-2">
+                        <button type="submit" class="btn btn-primary w-100">
+                            <i class="bi bi-search me-1"></i> Filter
+                        </button>
+
+                        <a href="{% url 'teachers:teacher_list' %}"
+                           class="btn btn-outline-secondary"
+                           title="Reset filters">
+                            <i class="bi bi-arrow-counterclockwise"></i>
+                        </a>
+                    </div>
+
+                </div>
+            </form>
+
+        </div>
+    </div>
+
+    <!-- TEACHER TABLE -->
+    <div class="card table-card">
+
+        <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+            <div>
+                <h5 class="fw-semibold mb-1">All Teachers</h5>
+                <small class="text-muted">
+                    Showing {{ page_obj.paginator.count }} teachers
+                </small>
+            </div>
+
+            <span class="badge bg-light text-dark">
+                Newest first
+            </span>
+        </div>
+
+        <div class="table-responsive">
+
+            <table class="table table-hover align-middle mb-0">
+
+                <thead class="table-light">
+                    <tr>
+                        <th>Teacher</th>
+                        <th>Email</th>
+                        <th>Qualification</th>
+                        <th>Specialization</th>
+                        <th>Experience</th>
+                        <th>Subjects</th>
+                        <th>LiveKit Room Status</th>
+                        <th>Status</th>
+                        <th class="text-end">Actions</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                    {% for teacher in page_obj %}
+
+                    <tr>
+
+                        <!-- TEACHER -->
+                        <td>
+                            <div class="teacher-name">
+                                {{ teacher.user.get_full_name|default:teacher.user.email }}
+                            </div>
+                            <div class="teacher-id">
+                                ID: {{ teacher.pk }}
+                            </div>
+                        </td>
+
+                        <!-- EMAIL -->
+                        <td>{{ teacher.user.email }}</td>
+
+                        <!-- QUALIFICATION -->
+                        <td>
+                            {{ teacher.qualification|default:"—" }}
+                        </td>
+
+                        <!-- SPECIALIZATION -->
+                        <td>
+                            {{ teacher.specialization|default:"—" }}
+                        </td>
+
+                        <!-- EXPERIENCE -->
+                        <td>
+                            {{ teacher.experience_years }} years
+                        </td>
+
+                        <!-- SUBJECTS -->
+                        <td>
+                            {% for mapping in teacher.subject_mappings.all %}
+                                {% if mapping.is_active %}
+                                    <span class="subject-badge">
+                                        {{ mapping.subject.subject_code }}
+                                    </span>
+                                {% endif %}
+                            {% empty %}
+                                <span class="text-muted">Not assigned</span>
+                            {% endfor %}
+                        </td>
+
+                        <!-- LIVEKIT ROOM STATUS -->
+                        <td class="session-status">
+
+                            {% if teacher.livekit_room and teacher.livekit_room.is_active and teacher.livekit_room.room_name %}
+
+                                <span class="badge bg-success">
+                                    <i class="bi bi-check-circle me-1"></i>
+                                    Completed
+                                </span>
+
+                            {% else %}
+
+                                <span class="badge bg-warning text-dark">
+                                    <i class="bi bi-clock me-1"></i>
+                                    Pending
+                                </span>
+
+                            {% endif %}
+
+                        </td>
+
+                        <!-- TEACHER STATUS -->
+                        <td>
+                            {% if teacher.is_active and teacher.user.is_active %}
+                                <span class="badge bg-success">Active</span>
+                            {% else %}
+                                <span class="badge bg-danger">Inactive</span>
+                            {% endif %}
+                        </td>
+
+                        <!-- ACTIONS -->
+                        <td>
+                            <div class="action-buttons">
+
+                                <a
+                                    href="{% url 'teachers:teacher_detail' teacher.pk %}"
+                                    class="btn btn-sm btn-outline-info"
+                                    title="View teacher profile"
+                                >
+                                    <i class="bi bi-eye"></i>
+                                </a>
+
+                                <a
+                                    href="{% url 'teachers:teacher_update' teacher.pk %}"
+                                    class="btn btn-sm btn-outline-primary"
+                                    title="Edit teacher and subjects"
+                                >
+                                    <i class="bi bi-pencil"></i>
+                                </a>
+
+                                <form
+                                    method="POST"
+                                    action="{% url 'teachers:teacher_toggle_active' teacher.pk %}"
+                                    class="d-inline"
+                                >
+                                    {% csrf_token %}
+
+                                    {% if teacher.is_active %}
+                                        <button
+                                            type="submit"
+                                            class="btn btn-sm btn-outline-danger"
+                                            title="Deactivate teacher"
+                                            onclick="return confirm('Deactivate this teacher?');"
+                                        >
+                                            <i class="bi bi-person-x"></i>
+                                        </button>
+                                    {% else %}
+                                        <button
+                                            type="submit"
+                                            class="btn btn-sm btn-outline-success"
+                                            title="Activate teacher"
+                                        >
+                                            <i class="bi bi-person-check"></i>
+                                        </button>
+                                    {% endif %}
+                                </form>
+
+                            </div>
+                        </td>
+
+                    </tr>
+
+                    {% empty %}
+
+                    <tr>
+                        <td colspan="9" class="text-center py-5">
+
+                            <i class="bi bi-people fs-1 text-muted"></i>
+
+                            <h6 class="mt-3">No teachers found</h6>
+
+                            <p class="text-muted small">
+                                Create a teacher account through User Management to get started.
+                            </p>
+
+                            <a href="{% url 'accounts:user_create' %}"
+                               class="btn btn-primary btn-sm">
+                                <i class="bi bi-plus-lg me-1"></i>
+                                Create Teacher Account
+                            </a>
+
+                        </td>
+                    </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+        <!-- PAGINATION -->
+        <div class="card-footer bg-white">
+
+            {% if page_obj.has_other_pages %}
+
+            <nav>
+                <ul class="pagination justify-content-end mb-0">
+
+                    {% if page_obj.has_previous %}
+                        <li class="page-item">
+                            <a class="page-link"
+                               href="?q={{ search_query|urlencode }}&status={{ selected_status }}&page={{ page_obj.previous_page_number }}">
+                                Previous
+                            </a>
+                        </li>
+                    {% endif %}
+
+                    <li class="page-item disabled">
+                        <span class="page-link">
+                            Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}
+                        </span>
+                    </li>
+
+                    {% if page_obj.has_next %}
+                        <li class="page-item">
+                            <a class="page-link"
+                               href="?q={{ search_query|urlencode }}&status={{ selected_status }}&page={{ page_obj.next_page_number }}">
+                                Next
+                            </a>
+                        </li>
+                    {% endif %}
+
+                </ul>
+            </nav>
+
+            {% endif %}
+
+        </div>
+
+    </div>
+
+</div>
+
+{% endblock %}

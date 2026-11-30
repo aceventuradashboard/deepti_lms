@@ -1,0 +1,325 @@
+
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Live Classroom{% endblock %}
+{% block body_class %}live-classroom-page{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/meetings/classroom.css' %}">
+{% endblock %}
+
+{% block body %}
+
+<div class="classroom-app">
+
+    <!-- HEADER -->
+    <header class="classroom-header">
+
+        <div class="classroom-brand">
+            <div class="brand-icon">
+                <i class="bi bi-mortarboard-fill"></i>
+            </div>
+
+            <div>
+                <h1>Live Classroom</h1>
+                <span>Interactive learning session</span>
+            </div>
+        </div>
+
+        <div class="classroom-session-info">
+            <span class="live-indicator">
+                <span></span>
+                LIVE CLASS
+            </span>
+
+            <span class="session-subject">
+                {{ subject.name|default:"Classroom Session" }}
+            </span>
+        </div>
+
+        <button
+            type="button"
+            class="leave-button"
+            id="leaveClassButton"
+        >
+            <i class="bi bi-box-arrow-right"></i>
+            Leave class
+        </button>
+
+    </header>
+
+    <!-- MAIN CLASSROOM -->
+    <main class="classroom-main">
+
+        <!-- VIDEO AND CONTROLS -->
+        <section class="classroom-content">
+
+            <!-- SESSION INFORMATION -->
+            <div class="classroom-heading">
+
+                <div>
+                    <h2>
+                        {{ subject.name|default:"Live Learning Session" }}
+                    </h2>
+
+                    <p>
+                        Teacher:
+                        {{ teacher.user.get_full_name|default:teacher.user.email }}
+
+                        <span class="heading-divider">|</span>
+
+                        Student:
+                        {{ student.first_name }}
+                        {{ student.last_name }}
+
+                        {% if is_admin_classroom %}
+                            <span class="admin-participant-badge">
+                                Admin participant
+                            </span>
+                        {% endif %}
+                    </p>
+                </div>
+
+                <div
+                    class="connection-status"
+                    id="connectionStatus"
+                >
+                    <span class="status-dot"></span>
+
+                    <span id="connectionStatusText">
+                        Connecting...
+                    </span>
+                </div>
+
+            </div>
+
+            <!-- VIDEO STAGE -->
+            <div class="video-stage" id="videoStage">
+
+                <div class="video-grid" id="videoGrid">
+
+                    <!-- LOCAL CAMERA PLACEHOLDER -->
+                    <div
+                        class="video-placeholder"
+                        id="localPlaceholder"
+                    >
+                        <div class="placeholder-avatar">
+                            <i class="bi bi-person-fill"></i>
+                        </div>
+
+                        <span>You</span>
+
+                        <small>
+                            Connecting camera...
+                        </small>
+                    </div>
+
+                    <!-- REMOTE CAMERA PLACEHOLDER -->
+                    <div
+                        class="video-placeholder"
+                        id="remotePlaceholder"
+                    >
+                        <div class="placeholder-avatar remote-avatar">
+                            <i class="bi bi-person-video"></i>
+                        </div>
+
+                        <span>Other participant</span>
+
+                        <small>
+                            Waiting for participant...
+                        </small>
+                    </div>
+
+                </div>
+
+                <div
+                    class="stage-message"
+                    id="stageMessage"
+                >
+                    Connecting to your classroom...
+                </div>
+
+            </div>
+
+            <!-- CLASSROOM CONTROLS -->
+            <div class="classroom-controls">
+
+                <!-- MICROPHONE -->
+                <button
+                    type="button"
+                    class="control-button"
+                    id="micButton"
+                    disabled
+                >
+                    <i class="bi bi-mic-fill"></i>
+                    <span>Mute</span>
+                </button>
+
+                <!-- CAMERA -->
+                <button
+                    type="button"
+                    class="control-button"
+                    id="cameraButton"
+                    disabled
+                >
+                    <i class="bi bi-camera-video-fill"></i>
+                    <span>Camera off</span>
+                </button>
+
+                <!-- SCREEN SHARING -->
+                <button
+                    type="button"
+                    class="control-button"
+                    id="screenButton"
+                    disabled
+                >
+                    <i class="bi bi-display"></i>
+                    <span>Share screen</span>
+                </button>
+
+                <!-- CHAT -->
+                <button
+                    type="button"
+                    class="control-button"
+                    id="chatToggleButton"
+                >
+                    <i class="bi bi-chat-dots-fill"></i>
+                    <span>Chat</span>
+                </button>
+
+                <!-- LEAVE -->
+                <button
+                    type="button"
+                    class="control-button leave-control"
+                    id="leaveControlButton"
+                >
+                    <i class="bi bi-telephone-x-fill"></i>
+                    <span>Leave</span>
+                </button>
+
+            </div>
+
+            <!-- FOOTER -->
+            <div class="classroom-footer">
+
+                <span>
+                    <i class="bi bi-shield-check"></i>
+                    Secure classroom connection
+                </span>
+
+                <span id="classDuration">
+                    Session in progress
+                </span>
+
+            </div>
+
+        </section>
+
+        <!-- CHAT PANEL -->
+        <aside
+            class="classroom-chat"
+            id="chatPanel"
+        >
+
+            <div class="chat-header">
+
+                <div>
+                    <h3>Classroom Chat</h3>
+                    <p>Messages shared in this session</p>
+                </div>
+
+                <button
+                    type="button"
+                    id="closeChatButton"
+                    aria-label="Close chat"
+                >
+                    <i class="bi bi-x-lg"></i>
+                </button>
+
+            </div>
+
+            <!-- CHAT MESSAGES -->
+            <div
+                class="chat-messages"
+                id="chatMessages"
+            >
+
+                <div
+                    class="chat-empty"
+                    id="chatEmpty"
+                >
+                    <i class="bi bi-chat-square-text"></i>
+
+                    <strong>No messages yet</strong>
+
+                    <span>
+                        Start a conversation with the other participant.
+                    </span>
+                </div>
+
+            </div>
+
+            <!-- CHAT INPUT -->
+            <form
+                class="chat-input-area"
+                id="chatForm"
+            >
+
+                <input
+                    type="text"
+                    id="chatInput"
+                    placeholder="Type a message..."
+                    maxlength="1000"
+                    autocomplete="off"
+                    disabled
+                >
+
+                <button
+                    type="submit"
+                    id="sendChatButton"
+                    disabled
+                    aria-label="Send message"
+                >
+                    <i class="bi bi-send-fill"></i>
+                </button>
+
+            </form>
+
+        </aside>
+
+    </main>
+
+    <!-- TOAST -->
+    <div
+        class="classroom-toast"
+        id="classroomToast"
+        role="status"
+    ></div>
+
+</div>
+
+{{ session.id|json_script:"class-session-id" }}
+
+{{ request.user.get_full_name|default:request.user.email|json_script:"participant-display-name" }}
+
+{% endblock %}
+
+
+{% block extra_js %}
+
+<script>
+    window.CLASSROOM_CONFIG = {
+        tokenUrl: "{% url 'meetings:participant_token' session.id %}",
+        sessionId: {{ session.id|default:0 }},
+        csrfToken: "{{ csrf_token }}",
+        isAdmin: {{ is_admin_classroom|yesno:"true,false" }}
+    };
+</script>
+
+<script
+    type="module"
+    src="{% static 'js/meetings/classroom.js' %}"
+></script>
+
+{% endblock %}

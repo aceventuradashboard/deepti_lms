@@ -1,0 +1,17 @@
+<div class="row g-4">
+  <div class="col-12 col-lg-6">
+    <section class="app-card" aria-labelledby="account-card-title">
+      <div class="app-card-header">
+        <h2 class="app-card-title" id="account-card-title">Your account</h2>
+        {% include "components/status_badge.html" with variant="primary" label=user.get_role_display %}
+      </div>
+      <div class="app-card-body">
+        <dl class="detail-list">
+          <dt>Name</dt><dd>{{ user.get_full_name }}</dd>
+          <dt>Email</dt><dd>{{ user.email }}</dd>
+          <dt>Role</dt><dd>{{ user.get_role_display }}</dd>
+        </dl>
+      </div>
+    </section>
+  </div>
+</div>

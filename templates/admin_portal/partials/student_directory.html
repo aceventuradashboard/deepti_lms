@@ -1,0 +1,483 @@
+
+{% load static %}
+
+<style>
+.student-directory {
+    width: 100%;
+}
+
+.directory-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 20px;
+}
+
+.directory-toolbar input,
+.directory-toolbar select {
+    min-width: 160px;
+    flex: 1;
+    padding: 10px 12px;
+    border: 1px solid #dce3eb;
+    border-radius: 8px;
+    font-size: 13px;
+    background: #fff;
+}
+
+.directory-btn {
+    border: none;
+    border-radius: 8px;
+    padding: 10px 17px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    background: #2563eb;
+    color: #fff;
+}
+
+.directory-btn:hover {
+    background: #1d4ed8;
+}
+
+.directory-reset {
+    background: #f1f5f9;
+    color: #475569;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    padding: 10px 14px;
+    border-radius: 8px;
+    font-size: 13px;
+}
+
+.directory-summary {
+    font-size: 13px;
+    color: #64748b;
+    margin-bottom: 15px;
+}
+
+.student-table-wrapper {
+    width: 100%;
+    overflow-x: auto;
+}
+
+.student-directory table {
+    width: 100%;
+    border-collapse: collapse;
+    min-width: 850px;
+}
+
+.student-directory th {
+    background: #f8fafc;
+    color: #64748b;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .4px;
+    padding: 13px 12px;
+    text-align: left;
+    border-bottom: 1px solid #e5eaf0;
+}
+
+.student-directory td {
+    padding: 14px 12px;
+    border-bottom: 1px solid #edf0f4;
+    vertical-align: top;
+    font-size: 13px;
+    color: #334155;
+}
+
+.student-directory tr:hover td {
+    background: #fafcff;
+}
+
+.student-name-link {
+    color: #2563eb;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.student-name-link:hover {
+    text-decoration: underline;
+}
+
+.student-code {
+    font-size: 11px;
+    color: #94a3b8;
+    margin-top: 4px;
+}
+
+.mapping-item {
+    padding: 7px 0;
+    border-bottom: 1px dashed #e2e8f0;
+}
+
+.mapping-item:last-child {
+    border-bottom: none;
+}
+
+.mapping-subject {
+    font-weight: 650;
+    color: #334155;
+}
+
+.mapping-teacher {
+    font-size: 12px;
+    color: #64748b;
+    margin-top: 3px;
+}
+
+.mapping-time {
+    font-size: 11px;
+    color: #64748b;
+    margin-top: 4px;
+}
+
+.directory-status {
+    display: inline-block;
+    padding: 5px 10px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.directory-active {
+    background: #dcfce7;
+    color: #15803d;
+}
+
+.directory-inactive {
+    background: #fee2e2;
+    color: #b91c1c;
+}
+
+.directory-pagination {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 20px;
+}
+
+.directory-pagination a {
+    text-decoration: none;
+    padding: 8px 13px;
+    border: 1px solid #e2e8f0;
+    border-radius: 7px;
+    color: #334155;
+    font-size: 12px;
+}
+
+.directory-pagination a:hover {
+    background: #f1f5f9;
+}
+
+.directory-empty {
+    text-align: center;
+    padding: 35px 15px;
+    color: #94a3b8;
+}
+
+@media(max-width: 576px) {
+    .directory-toolbar {
+        flex-direction: column;
+    }
+
+    .directory-toolbar input,
+    .directory-toolbar select {
+        width: 100%;
+    }
+}
+</style>
+
+
+<div class="student-directory">
+
+    <!-- SEARCH AND FILTERS -->
+
+    <form method="get"
+          action="{% url 'accounts:admin_student_directory' %}"
+          class="directory-toolbar">
+
+        <input
+            type="text"
+            name="q"
+            value="{{ search_query }}"
+            placeholder="Search student or parent..."
+        >
+
+        <select name="subject">
+            <option value="">All Subjects</option>
+
+            {% for subject in subjects %}
+                <option
+                    value="{{ subject.id }}"
+                    {% if selected_subject == subject.id|stringformat:"s" %}selected{% endif %}
+                >
+                    {{ subject.subject_name }}
+                </option>
+            {% endfor %}
+        </select>
+
+        <select name="teacher">
+            <option value="">All Teachers</option>
+
+            {% for teacher in teachers %}
+                <option
+                    value="{{ teacher.id }}"
+                    {% if selected_teacher == teacher.id|stringformat:"s" %}selected{% endif %}
+                >
+                    {{ teacher.user.get_full_name }}
+                </option>
+            {% endfor %}
+        </select>
+
+        <button type="submit" class="directory-btn">
+            Search
+        </button>
+
+        <a href="{% url 'accounts:admin_student_directory' %}"
+           class="directory-reset">
+            Reset
+        </a>
+
+    </form>
+
+
+    <!-- RECORD SUMMARY -->
+
+    <div class="directory-summary">
+        Showing {{ page_obj.start_index }}–{{ page_obj.end_index }}
+        of {{ total_students }} matching students
+    </div>
+
+
+    <!-- STUDENT TABLE -->
+
+    <div class="student-table-wrapper">
+
+        <table>
+
+            <thead>
+                <tr>
+                    <th>Student</th>
+                    <th>Parent Details</th>
+                    <th>Enrolled Subjects / Teachers</th>
+                    <th>Timetable</th>
+                    <th>Status</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+
+            <tbody>
+
+                {% for student in students %}
+
+                    <tr>
+
+                        <!-- STUDENT -->
+
+                        <td>
+                            <a
+                                href="{% url 'students:student_detail' student.pk %}"
+                                class="student-name-link"
+                            >
+                                {{ student.first_name }} {{ student.last_name }}
+                            </a>
+
+                            <div class="student-code">
+                                ID: {{ student.student_code }}
+                            </div>
+                        </td>
+
+
+                        <!-- PARENT -->
+
+                        <td>
+                            <div class="fw-semibold">
+                                {{ student.parent.get_full_name }}
+                            </div>
+
+                            <div class="student-code">
+                                {{ student.parent.email }}
+                            </div>
+
+                            <div class="student-code">
+                                {{ student.parent.phone_number }}
+                            </div>
+                        </td>
+
+
+                        <!-- SUBJECT AND TEACHER -->
+
+                        <td>
+
+                            {% for mapping in student.academic_mappings.all %}
+
+                                {% if mapping.is_active %}
+
+                                    <div class="mapping-item">
+
+                                        <div class="mapping-subject">
+                                            {{ mapping.subject.subject_name }}
+                                        </div>
+
+                                        <div class="mapping-teacher">
+                                            Teacher:
+                                            {{ mapping.teacher.user.get_full_name }}
+                                        </div>
+
+                                    </div>
+
+                                {% endif %}
+
+                            {% empty %}
+
+                                <span class="text-muted">
+                                    No subject assigned
+                                </span>
+
+                            {% endfor %}
+
+                        </td>
+
+
+                        <!-- TIMETABLE -->
+
+                        <td>
+
+                            {% for mapping in student.academic_mappings.all %}
+
+                                {% if mapping.is_active %}
+
+                                    {% with timetable=mapping.timetable %}
+
+                                        {% for slot in timetable.weekly_slots.all %}
+
+                                            {% if slot.is_active %}
+
+                                                <div class="mapping-item">
+
+                                                    <div class="fw-semibold">
+                                                        {{ slot.get_day_of_week_display }}
+                                                    </div>
+
+                                                    <div class="mapping-time">
+                                                        {{ slot.start_time|time:"h:i A" }}
+                                                        -
+                                                        {{ slot.end_time|time:"h:i A" }}
+                                                    </div>
+
+                                                </div>
+
+                                            {% endif %}
+
+                                        {% empty %}
+
+                                            <div class="mapping-time">
+                                                No active slots
+                                            </div>
+
+                                        {% endfor %}
+
+                                    {% endwith %}
+
+                                {% endif %}
+
+                            {% endfor %}
+
+                        </td>
+
+
+                        <!-- STATUS -->
+
+                        <td>
+
+                            {% if student.is_active %}
+
+                                <span class="directory-status directory-active">
+                                    Active
+                                </span>
+
+                            {% else %}
+
+                                <span class="directory-status directory-inactive">
+                                    Inactive
+                                </span>
+
+                            {% endif %}
+
+                        </td>
+
+
+                        <!-- ACTION -->
+
+                        <td>
+                            <a
+                                href="{% url 'students:student_detail' student.pk %}"
+                                class="student-name-link"
+                            >
+                                View Profile →
+                            </a>
+                        </td>
+
+                    </tr>
+
+                {% empty %}
+
+                    <tr>
+                        <td colspan="6">
+                            <div class="directory-empty">
+                                <h6>No students found</h6>
+                                <p class="mb-0">
+                                    Try changing your search or filters.
+                                </p>
+                            </div>
+                        </td>
+                    </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+
+    <!-- PAGINATION -->
+
+    {% if page_obj.has_other_pages %}
+
+        <div class="directory-pagination">
+
+            <div class="small text-muted">
+                Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}
+            </div>
+
+            <div class="d-flex gap-2">
+
+                {% if page_obj.has_previous %}
+
+                    <a href="?q={{ search_query|urlencode }}&subject={{ selected_subject }}&teacher={{ selected_teacher }}&page={{ page_obj.previous_page_number }}">
+                        Previous
+                    </a>
+
+                {% endif %}
+
+                {% if page_obj.has_next %}
+
+                    <a href="?q={{ search_query|urlencode }}&subject={{ selected_subject }}&teacher={{ selected_teacher }}&page={{ page_obj.next_page_number }}">
+                        Next
+                    </a>
+
+                {% endif %}
+
+            </div>
+
+        </div>
+
+    {% endif %}
+
+</div>

@@ -1,0 +1,752 @@
+
+/* =========================================
+   LMS - LIVE CLASSROOM
+========================================= */
+
+.live-classroom-page {
+    margin: 0;
+    padding: 0;
+    background: #f4f6fa;
+    overflow: hidden;
+}
+
+.classroom-app {
+    min-height: 100vh;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    background: #f4f6fa;
+    color: #172033;
+    font-family: Inter, "Segoe UI", Arial, sans-serif;
+}
+
+/* =========================================
+   HEADER
+========================================= */
+
+.classroom-header {
+    min-height: 76px;
+    padding: 0 28px;
+    background: #ffffff;
+    border-bottom: 1px solid #e7eaf0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    z-index: 5;
+}
+
+.classroom-brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 220px;
+}
+
+.brand-icon {
+    width: 44px;
+    height: 44px;
+    display: grid;
+    place-items: center;
+    border-radius: 13px;
+    background: #e9edff;
+    color: #4d5bd4;
+    font-size: 21px;
+}
+
+.classroom-brand h1 {
+    margin: 0;
+    font-size: 17px;
+    font-weight: 700;
+    color: #172033;
+}
+
+.classroom-brand span {
+    display: block;
+    margin-top: 3px;
+    font-size: 11px;
+    color: #8a93a5;
+}
+
+.classroom-session-info {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+
+.live-indicator {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 7px 11px;
+    border-radius: 20px;
+    background: #fff0f0;
+    color: #d33c48;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: .5px;
+}
+
+.live-indicator span {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #e34250;
+    animation: livePulse 1.5s infinite;
+}
+
+@keyframes livePulse {
+    50% {
+        opacity: .35;
+    }
+}
+
+.session-subject {
+    font-size: 13px;
+    font-weight: 600;
+    color: #5c6578;
+}
+
+.leave-button {
+    border: 1px solid #e5e8ef;
+    border-radius: 9px;
+    padding: 10px 15px;
+    background: #fff;
+    color: #4b5568;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.leave-button:hover {
+    background: #fff0f0;
+    border-color: #ffd4d4;
+    color: #d33c48;
+}
+
+/* =========================================
+   MAIN LAYOUT
+========================================= */
+
+.classroom-main {
+    flex: 1;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 340px;
+    gap: 18px;
+    padding: 20px 24px;
+    overflow: hidden;
+}
+
+.classroom-content {
+    min-width: 0;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.classroom-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 15px;
+    margin-bottom: 17px;
+}
+
+.classroom-heading h2 {
+    margin: 0;
+    font-size: 19px;
+    font-weight: 700;
+    color: #172033;
+}
+
+.classroom-heading p {
+    margin: 6px 0 0;
+    font-size: 12px;
+    color: #858da0;
+    line-height: 1.6;
+}
+
+.heading-divider {
+    margin: 0 7px;
+    color: #c5cad4;
+}
+
+.admin-participant-badge {
+    display: inline-flex;
+    align-items: center;
+    margin-left: 8px;
+    padding: 4px 8px;
+    border-radius: 20px;
+    background: #e9edff;
+    color: #4352c5;
+    font-size: 10px;
+    font-weight: 700;
+    vertical-align: middle;
+}
+
+/* =========================================
+   VIDEO STAGE
+========================================= */
+
+.video-stage {
+    position: relative;
+    flex: 1;
+    min-height: 250px;
+    overflow: hidden;
+    border-radius: 16px;
+    background: #151b2a;
+    box-shadow: 0 8px 30px rgba(20, 30, 55, .08);
+}
+
+.video-grid {
+    width: 100%;
+    height: 100%;
+    min-height: 250px;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-rows: minmax(180px, 1fr);
+    gap: 10px;
+    padding: 10px;
+    overflow-y: auto;
+    align-content: center;
+}
+
+/* Individual participant tiles */
+
+.video-tile {
+    position: relative;
+    min-width: 0;
+    min-height: 180px;
+    overflow: hidden;
+    border-radius: 11px;
+    background: #222b3d;
+    isolation: isolate;
+}
+
+.video-tile video {
+    width: 100%;
+    height: 100%;
+    min-height: 180px;
+    display: block;
+    object-fit: cover;
+    background: #111827;
+}
+
+.video-tile .participant-label {
+    position: absolute;
+    left: 12px;
+    bottom: 12px;
+    z-index: 2;
+    max-width: calc(100% - 24px);
+    padding: 6px 10px;
+    border-radius: 6px;
+    background: rgba(0, 0, 0, .62);
+    color: #fff;
+    font-size: 11px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/*
+ * Screen sharing gets its own large tile.
+ * It does not replace the participant's camera.
+ */
+
+.screen-share-tile {
+    grid-column: 1 / -1;
+    grid-row: span 2;
+    min-height: 320px;
+    background: #020617;
+}
+
+.screen-share-tile video {
+    min-height: 320px;
+    object-fit: contain;
+    background: #020617;
+}
+
+.camera-tile {
+    min-height: 180px;
+}
+
+/* Placeholders */
+
+.video-placeholder {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    min-height: 180px;
+    border-radius: 11px;
+    background: linear-gradient(145deg, #252e42, #192235);
+    color: #fff;
+    text-align: center;
+}
+
+.video-placeholder span {
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.video-placeholder small {
+    color: #aeb8ca;
+    font-size: 10px;
+}
+
+.placeholder-avatar {
+    width: 76px;
+    height: 76px;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    background: #45557a;
+    color: #fff;
+    font-size: 35px;
+}
+
+.remote-avatar {
+    background: #375e68;
+}
+
+.video-placeholder.hidden {
+    display: none;
+}
+
+.stage-message {
+    position: absolute;
+    left: 50%;
+    bottom: 18px;
+    transform: translateX(-50%);
+    max-width: calc(100% - 30px);
+    padding: 8px 14px;
+    border-radius: 20px;
+    background: rgba(0, 0, 0, .65);
+    color: #fff;
+    font-size: 11px;
+    text-align: center;
+    pointer-events: none;
+    z-index: 4;
+}
+
+.stage-message.hidden {
+    display: none;
+}
+
+/* =========================================
+   CONTROLS
+========================================= */
+
+.classroom-controls {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding: 18px 10px;
+}
+
+.control-button {
+    min-width: 86px;
+    min-height: 62px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    border: 1px solid #e6e9f0;
+    border-radius: 11px;
+    background: #fff;
+    color: #475168;
+    font-size: 10px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: .2s ease;
+}
+
+.control-button i {
+    font-size: 19px;
+}
+
+.control-button:hover:not(:disabled) {
+    border-color: #bfc8f5;
+    background: #f1f3ff;
+    color: #4d5bd4;
+}
+
+.control-button.active {
+    background: #fff0f0;
+    border-color: #ffd3d3;
+    color: #d33c48;
+}
+
+.control-button:disabled {
+    opacity: .45;
+    cursor: not-allowed;
+}
+
+.control-button.leave-control {
+    background: #e44955;
+    border-color: #e44955;
+    color: #fff;
+}
+
+.control-button.leave-control:hover {
+    background: #ca3442;
+}
+
+/* =========================================
+   FOOTER
+========================================= */
+
+.classroom-footer {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 3px 0;
+    border-top: 1px solid #e5e8ef;
+    color: #939bad;
+    font-size: 10px;
+}
+
+.classroom-footer i {
+    margin-right: 4px;
+    color: #28a879;
+}
+
+/* =========================================
+   CHAT PANEL
+========================================= */
+
+.classroom-chat {
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border: 1px solid #e7eaf0;
+    border-radius: 14px;
+    background: #fff;
+}
+
+.classroom-chat.chat-hidden {
+    display: none;
+}
+
+.chat-header {
+    min-height: 72px;
+    padding: 15px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid #edf0f4;
+}
+
+.chat-header h3 {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.chat-header p {
+    margin: 5px 0 0;
+    color: #959dad;
+    font-size: 10px;
+}
+
+.chat-header button {
+    width: 30px;
+    height: 30px;
+    border: 0;
+    border-radius: 7px;
+    background: #f4f5f8;
+    color: #687286;
+    cursor: pointer;
+}
+
+.chat-messages {
+    flex: 1;
+    min-height: 0;
+    padding: 15px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.chat-empty {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    color: #a1a9b8;
+    text-align: center;
+}
+
+.chat-empty i {
+    font-size: 30px;
+}
+
+.chat-empty strong {
+    color: #697387;
+    font-size: 12px;
+}
+
+.chat-empty span {
+    max-width: 190px;
+    font-size: 10px;
+    line-height: 1.5;
+}
+
+.chat-message {
+    max-width: 88%;
+    align-self: flex-start;
+}
+
+.chat-message.own {
+    align-self: flex-end;
+}
+
+.chat-message-author {
+    margin-bottom: 5px;
+    color: #858da0;
+    font-size: 9px;
+}
+
+.chat-message.own .chat-message-author {
+    text-align: right;
+}
+
+.chat-message-content {
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: #f0f2f7;
+    color: #39445a;
+    font-size: 11px;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+}
+
+.chat-message.own .chat-message-content {
+    border-bottom-right-radius: 3px;
+    background: #4d5bd4;
+    color: #fff;
+}
+
+.chat-input-area {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px;
+    border-top: 1px solid #edf0f4;
+}
+
+.chat-input-area input {
+    width: 100%;
+    min-width: 0;
+    height: 40px;
+    padding: 0 12px;
+    border: 1px solid #e7eaf0;
+    border-radius: 8px;
+    outline: none;
+    font-size: 11px;
+}
+
+.chat-input-area input:focus {
+    border-color: #8994e7;
+}
+
+.chat-input-area button {
+    flex-shrink: 0;
+    width: 40px;
+    height: 40px;
+    border: 0;
+    border-radius: 8px;
+    background: #4d5bd4;
+    color: #fff;
+    cursor: pointer;
+}
+
+.chat-input-area button:disabled {
+    opacity: .45;
+    cursor: not-allowed;
+}
+
+/* =========================================
+   TOAST
+========================================= */
+
+.classroom-toast {
+    position: fixed;
+    left: 50%;
+    bottom: 25px;
+    z-index: 20;
+    transform: translate(-50%, 15px);
+    padding: 11px 18px;
+    border-radius: 8px;
+    background: #20283a;
+    color: #fff;
+    font-size: 12px;
+    opacity: 0;
+    pointer-events: none;
+    transition: .2s ease;
+}
+
+.classroom-toast.show {
+    transform: translate(-50%, 0);
+    opacity: 1;
+}
+
+/* LiveKit audio elements are not visual elements. */
+
+.classroom-audio {
+    display: none;
+}
+
+/* =========================================
+   RESPONSIVE
+========================================= */
+
+@media (max-width: 1000px) {
+    .classroom-main {
+        grid-template-columns: minmax(0, 1fr) 290px;
+        padding: 15px;
+        gap: 12px;
+    }
+
+    .classroom-header {
+        padding: 0 16px;
+    }
+
+    .control-button {
+        min-width: 75px;
+    }
+}
+
+@media (max-width: 760px) {
+    .live-classroom-page {
+        overflow: auto;
+    }
+
+    .classroom-app {
+        height: auto;
+        min-height: 100vh;
+    }
+
+    .classroom-header {
+        min-height: 65px;
+        padding: 10px 14px;
+    }
+
+    .classroom-brand {
+        min-width: 0;
+    }
+
+    .classroom-session-info {
+        display: none;
+    }
+
+    .classroom-brand h1 {
+        font-size: 14px;
+    }
+
+    .leave-button {
+        padding: 8px 10px;
+        font-size: 10px;
+    }
+
+    .classroom-main {
+        display: flex;
+        flex-direction: column;
+        overflow: visible;
+        padding: 13px;
+    }
+
+    .classroom-heading h2 {
+        font-size: 16px;
+    }
+
+    .classroom-heading p {
+        line-height: 1.6;
+    }
+
+    .video-stage {
+        min-height: 420px;
+        flex: none;
+    }
+
+    .video-grid {
+        min-height: 420px;
+        grid-template-columns: 1fr;
+        grid-auto-rows: minmax(200px, auto);
+    }
+
+    .video-tile,
+    .video-tile video {
+        min-height: 200px;
+    }
+
+    .screen-share-tile {
+        grid-column: auto;
+        grid-row: auto;
+        min-height: 260px;
+    }
+
+    .screen-share-tile video {
+        min-height: 260px;
+    }
+
+    .classroom-controls {
+        gap: 8px;
+        padding: 14px 0;
+    }
+
+    .control-button {
+        min-width: 65px;
+        min-height: 57px;
+        font-size: 9px;
+    }
+
+    .control-button i {
+        font-size: 17px;
+    }
+
+    .classroom-chat {
+        min-height: 380px;
+    }
+
+    .classroom-footer {
+        margin-bottom: 10px;
+    }
+}
+
+@media (max-width: 420px) {
+    .classroom-heading {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .connection-status {
+        align-self: flex-start;
+    }
+
+    .video-stage {
+        min-height: 360px;
+    }
+
+    .video-grid {
+        min-height: 360px;
+    }
+
+    .control-button {
+        min-width: 58px;
+    }
+
+    .classroom-footer {
+        flex-direction: column;
+    }
+}

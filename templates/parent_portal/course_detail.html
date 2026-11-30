@@ -1,0 +1,60 @@
+{% extends "parent_base.html" %}
+
+{% block title %}{{ mapping.subject.subject_name }} | Parent portal{% endblock %}
+{% block page_title %}{{ mapping.subject.subject_name }}{% endblock %}
+{% block page_subtitle %}<p class="page-subtitle">Course sessions, teacher feedback and learning resources.</p>{% endblock %}
+
+{% block content %}
+<div class="parent-dashboard parent-course-detail-page">
+  <a class="parent-back-link" href="{% url 'accounts:parent_dashboard' %}?student={{ selected_student.pk }}"><i class="bi bi-arrow-left"></i> Back to dashboard</a>
+
+  <section class="parent-course-hero">
+    <div class="parent-course-icon parent-course-icon--large"><i class="bi bi-book-half"></i></div>
+    <div class="parent-course-hero-copy"><span class="parent-eyebrow">ENROLLED COURSE</span><h2>{{ mapping.subject.subject_name }}</h2><p>Teacher: {{ mapping.teacher.user.get_full_name }}</p></div>
+  </section>
+
+  <section class="parent-course-metrics">
+    <div><small>Present sessions</small><strong>{{ present_count }}</strong></div>
+    <div><small>Absent sessions</small><strong>{{ absent_count }}</strong></div>
+    <div><small>Attendance pending</small><strong>{{ pending_count }}</strong></div>
+  </section>
+
+  <section class="parent-section">
+    <div class="parent-section-heading"><div><span class="parent-eyebrow">COURSE TIMELINE</span><h2>Session history</h2><p>Open any session to view attendance, teacher feedback and uploaded resources.</p></div></div>
+    {% if sessions %}
+      <div class="parent-session-history">
+        {% for session in sessions %}
+          <details class="parent-history-item" {% if forloop.first %}open{% endif %}>
+            <summary>
+              <span class="parent-history-date"><strong>{{ session.scheduled_date|date:"d" }}</strong><small>{{ session.scheduled_date|date:"M Y" }}</small></span>
+              <span class="parent-history-subject"><strong>{{ session.scheduled_date|date:"D" }} · {{ session.start_time|time:"h:i A" }}</strong><small>{{ session.get_status_display }}</small></span>
+              <span class="parent-history-attendance">
+                {% if session.attendance.status == 'PRESENT' %}<span class="parent-status parent-status--success">Present</span>{% elif session.attendance.status == 'ABSENT' %}<span class="parent-status parent-status--danger">Absent</span>{% elif session.status == 'COMPLETED' %}<span class="parent-status parent-status--warning">Pending</span>{% else %}<span class="parent-status parent-status--info">Not recorded</span>{% endif %}
+              </span>
+              <i class="bi bi-chevron-down parent-history-chevron"></i>
+            </summary>
+            <div class="parent-history-content">
+              {% if session.attendance and session.attendance.notes %}<div class="parent-feedback-block"><h4><i class="bi bi-chat-left-text"></i> Attendance remark</h4><p>{{ session.attendance.notes }}</p></div>{% endif %}
+              {% if session.teacher_remark %}
+                <div class="parent-feedback-grid">
+                  <div class="parent-feedback-block parent-feedback-block--wide"><h4><i class="bi bi-journal-text"></i> Learning summary</h4><p>{{ session.teacher_remark.learning_summary }}</p></div>
+                  {% if session.teacher_remark.strengths %}<div class="parent-feedback-block"><h4>Strengths</h4><p>{{ session.teacher_remark.strengths }}</p></div>{% endif %}
+                  {% if session.teacher_remark.areas_to_improve %}<div class="parent-feedback-block"><h4>Areas to improve</h4><p>{{ session.teacher_remark.areas_to_improve }}</p></div>{% endif %}
+                  {% if session.teacher_remark.homework %}<div class="parent-feedback-block"><h4><i class="bi bi-pencil-square"></i> Homework</h4><p>{{ session.teacher_remark.homework }}</p></div>{% endif %}
+                  {% if session.teacher_remark.next_session_plan %}<div class="parent-feedback-block"><h4>Next session plan</h4><p>{{ session.teacher_remark.next_session_plan }}</p></div>{% endif %}
+                </div>
+              {% else %}<p class="parent-muted-message">No teacher remark has been submitted for this session yet.</p>{% endif %}
+
+              <div class="parent-resource-list"><h4><i class="bi bi-paperclip"></i> Session resources</h4>
+                {% for note in session.uploaded_notes.all %}<a href="{{ note.file.url }}" target="_blank" rel="noopener"><i class="bi bi-file-earmark-arrow-down"></i><span>{{ note.description }}<small>Uploaded {{ note.uploaded_at|date:"d M Y, h:i A" }}</small></span><i class="bi bi-box-arrow-up-right"></i></a>{% empty %}<p class="parent-muted-message">No resources uploaded for this session.</p>{% endfor %}
+              </div>
+            </div>
+          </details>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="parent-empty-state"><span><i class="bi bi-calendar2-week"></i></span><h3>No sessions available yet</h3><p>Session records will appear here once they are scheduled.</p></div>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

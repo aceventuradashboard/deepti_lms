@@ -1,0 +1,27 @@
+{% comment %}
+  Renders one form field with label, help text and errors.
+  Usage: {% include "components/form_field.html" with field=form.email %}
+{% endcomment %}
+{% load ui_tags %}
+<div class="form-field">
+  {% if field.field.widget.input_type == "checkbox" %}
+    <div class="form-check">
+      {{ field|bootstrap_field }}
+      <label class="form-check-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+    </div>
+  {% else %}
+    <label class="form-label" for="{{ field.id_for_label }}">
+      {{ field.label }}{% if field.field.required %}<span class="required-mark" aria-hidden="true">*</span>{% endif %}
+    </label>
+    {{ field|bootstrap_field }}
+  {% endif %}
+
+  {% if field.help_text %}
+    <div class="form-text" id="{{ field.auto_id }}_help">{{ field.help_text }}</div>
+  {% endif %}
+  {% if field.errors %}
+    <div class="invalid-feedback d-block" id="{{ field.auto_id }}_error">
+      {% for error in field.errors %}{{ error }}{% if not forloop.last %}<br>{% endif %}{% endfor %}
+    </div>
+  {% endif %}
+</div>

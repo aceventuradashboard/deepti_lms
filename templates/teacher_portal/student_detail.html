@@ -1,0 +1,707 @@
+
+{% extends "teacher_base.html" %}
+{% load static %}
+
+{% block title %}{{ student.first_name }} {{ student.last_name }}{% endblock %}
+
+{% block content %}
+
+<div class="teacher-page student-profile-page">
+
+    <!-- ==========================================
+         PROFILE HEADER
+    =========================================== -->
+
+    <div class="profile-page-header">
+
+        <div>
+            <span class="teacher-eyebrow">STUDENT MANAGEMENT</span>
+
+            <h1>
+                {{ student.first_name }} {{ student.last_name }}
+            </h1>
+
+            <p>Student profile, academic details and learning history.</p>
+        </div>
+
+        <a href="{% url 'accounts:teacher_students' %}"
+           class="profile-back-button">
+            <i class="bi bi-arrow-left"></i>
+            Back to Students
+        </a>
+
+    </div>
+
+
+    <!-- ==========================================
+         STUDENT INFORMATION
+    =========================================== -->
+
+    <section class="profile-card">
+
+        <div class="profile-identity">
+
+            <div class="profile-avatar">
+                {{ student.first_name|slice:":1"|upper }}
+            </div>
+
+            <div class="profile-identity-info">
+
+                <h2>
+                    {{ student.first_name }} {{ student.last_name }}
+                </h2>
+
+                <span>{{ student.student_code }}</span>
+
+            </div>
+
+            {% if student.is_active %}
+                <span class="teacher-status active ms-auto">
+                    <i class="bi bi-check-circle-fill"></i>
+                    Active
+                </span>
+            {% else %}
+                <span class="teacher-status inactive ms-auto">
+                    Inactive
+                </span>
+            {% endif %}
+
+        </div>
+
+        <div class="profile-information-grid">
+
+            <div class="profile-information-item">
+                <span class="profile-info-label">
+                    <i class="bi bi-person"></i>
+                    Parent / Guardian
+                </span>
+
+                <strong>
+                    {{ student.parent.get_full_name|default:student.parent.email }}
+                </strong>
+            </div>
+
+            <div class="profile-information-item">
+                <span class="profile-info-label">
+                    <i class="bi bi-telephone"></i>
+                    Contact Number
+                </span>
+
+                <strong>
+                    {{ student.phone_number|default:"Not provided" }}
+                </strong>
+            </div>
+
+            <div class="profile-information-item">
+                <span class="profile-info-label">
+                    <i class="bi bi-calendar3"></i>
+                    Date of Birth
+                </span>
+
+                <strong>
+                    {{ student.date_of_birth|date:"d M Y"|default:"Not provided" }}
+                </strong>
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <!-- ==========================================
+         PERFORMANCE OVERVIEW
+    =========================================== -->
+
+    <section class="profile-stat-grid">
+
+        <div class="profile-stat-card">
+
+            <div class="profile-stat-icon">
+                <i class="bi bi-journal-check"></i>
+            </div>
+
+            <span>Completed Sessions</span>
+
+            <h3>{{ completed_count }}</h3>
+
+            <small>Total completed classes</small>
+
+        </div>
+
+
+        <div class="profile-stat-card">
+
+            <div class="profile-stat-icon present-icon">
+                <i class="bi bi-check-circle"></i>
+            </div>
+
+            <span>Present</span>
+
+            <h3>{{ present_count }}</h3>
+
+            <small>Attended sessions</small>
+
+        </div>
+
+
+        <div class="profile-stat-card">
+
+            <div class="profile-stat-icon absent-icon">
+                <i class="bi bi-x-circle"></i>
+            </div>
+
+            <span>Absent</span>
+
+            <h3>{{ absent_count }}</h3>
+
+            <small>Missed sessions</small>
+
+        </div>
+
+
+        <div class="profile-stat-card">
+
+            <div class="profile-stat-icon attendance-icon">
+                <i class="bi bi-graph-up-arrow"></i>
+            </div>
+
+            <span>Attendance</span>
+
+            <h3>{{ attendance_percentage }}%</h3>
+
+            <small>Overall attendance</small>
+
+        </div>
+
+    </section>
+
+
+    <!-- ==========================================
+         ASSIGNED SUBJECTS
+    =========================================== -->
+
+    <section class="profile-section-card">
+
+        <div class="profile-section-header">
+
+            <div>
+                <h2>Assigned Subjects</h2>
+                <p>Subjects assigned to this student under your teaching profile.</p>
+            </div>
+
+            <span class="profile-section-icon">
+                <i class="bi bi-book"></i>
+            </span>
+
+        </div>
+
+
+        <div class="table-responsive">
+
+            <table class="table profile-subject-table">
+
+                <thead>
+                    <tr>
+                        <th>Subject</th>
+                        <th>Fee Per Session</th>
+                        <th>Present Sessions</th>
+                        <th>Calculated Fee</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                    {% for item in fee_details %}
+
+                        <tr>
+
+                            <td>
+                                <strong>
+                                    {{ item.mapping.subject.subject_name }}
+                                </strong>
+                            </td>
+
+                            <td>{{ item.fee_per_session }}</td>
+
+                            <td>{{ item.present_sessions }}</td>
+
+                            <td>
+                                <strong>{{ item.total_fee }}</strong>
+                            </td>
+
+                        </tr>
+
+                    {% empty %}
+
+                        <tr>
+                            <td colspan="4" class="profile-table-empty">
+                                <i class="bi bi-book"></i>
+                                No assigned subjects found.
+                            </td>
+                        </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+
+        <div class="profile-total-fee">
+
+            <span>Total Calculated Teaching Fee</span>
+
+            <strong>{{ total_fee }}</strong>
+
+        </div>
+
+    </section>
+
+
+    <!-- ==========================================
+         SESSIONS
+    =========================================== -->
+
+    <section class="sessions-panel">
+
+        <div class="sessions-heading">
+
+            <div>
+                <span class="teacher-eyebrow">LEARNING ACTIVITY</span>
+
+                <h2>Sessions</h2>
+
+                <p>
+                    Class records, attendance and learning materials.
+                </p>
+            </div>
+
+            <span class="sessions-count">
+                {{ sessions|length }} Sessions
+            </span>
+
+        </div>
+
+
+        <div class="table-responsive">
+
+            <table class="table sessions-table">
+
+                <thead>
+                    <tr>
+
+                        <!-- SINGLE DATE FILTER INSIDE TABLE HEADER -->
+                        <th class="session-date-filter-heading">
+
+                            <div class="session-date-filter">
+
+                                <span>DATE</span>
+
+                                <form method="GET" id="sessionDateFilterForm">
+
+                                    <input
+                                        type="date"
+                                        name="session_date"
+                                        value="{{ session_date_filter }}"
+                                        aria-label="Filter sessions by date"
+                                        onchange="this.form.submit()"
+                                    >
+
+                                </form>
+
+                            </div>
+
+                        </th>
+
+                        <th>Subject</th>
+                        <th>Time</th>
+                        <th>Session Status</th>
+                        <th>Attendance</th>
+                        <th class="notes-heading">Resources</th>
+
+                    </tr>
+                </thead>
+
+
+                <tbody>
+
+                    {% for session in sessions %}
+
+                    <!-- SESSION ROW -->
+
+                    <tr class="session-main-row
+                        {% if session.scheduled_date == today %}is-today{% endif %}"
+                        id="session-row-{{ session.pk }}">
+
+                        <td>
+                            <span class="session-date">
+                                {{ session.scheduled_date|date:"d M Y" }}
+                            </span>
+
+                            {% if session.scheduled_date == today %}
+                                <span class="today-label">Today</span>
+                            {% endif %}
+                        </td>
+
+                        <td>
+                            <span class="session-subject">
+                                {{ session.timetable_slot.timetable.academic_mapping.subject.subject_name }}
+                            </span>
+                        </td>
+
+                        <td>
+                            <span class="session-time">
+                                {{ session.start_time|time:"h:i A" }}
+                            </span>
+                        </td>
+
+                        <td>
+                            <span class="session-status">
+                                {{ session.get_status_display }}
+                            </span>
+                        </td>
+
+                        <td>
+
+                            {% if session.attendance %}
+
+                                <span class="attendance-status">
+                                    {{ session.attendance.get_status_display }}
+                                </span>
+
+                            {% else %}
+
+                                <span class="attendance-pending">
+                                    Not marked
+                                </span>
+
+                            {% endif %}
+
+                        </td>
+
+                        <td class="notes-action-cell">
+
+                            <button
+                                type="button"
+                                class="session-toggle"
+                                data-target="notes-{{ session.pk }}"
+                                aria-expanded="false"
+                                aria-controls="notes-{{ session.pk }}"
+                                aria-label="Show learning resources"
+                            >
+                                <i class="bi bi-chevron-down"></i>
+                            </button>
+
+                        </td>
+
+                    </tr>
+
+
+                    <!-- EXPANDABLE SESSION DETAILS -->
+
+                    <tr
+                        class="session-detail-row"
+                        id="notes-{{ session.pk }}"
+                        hidden
+                    >
+
+                        <td colspan="6">
+
+                            <div class="session-detail-content">
+
+                                <!-- RESOURCE HEADER -->
+
+                                <div class="notes-section-heading">
+
+                                    <div>
+                                        <h3>Learning Resources</h3>
+
+                                        <p>
+                                            Notes and materials shared for this session.
+                                        </p>
+                                    </div>
+
+                                    {% with uploaded_notes=session.uploaded_notes.all %}
+
+                                        <span class="resource-count">
+                                            {{ uploaded_notes|length }} Files
+                                        </span>
+
+                                    {% endwith %}
+
+                                </div>
+
+
+                                <!-- UPLOADED NOTES -->
+
+                                {% with uploaded_notes=session.uploaded_notes.all %}
+
+                                    <div class="uploaded-notes-grid">
+
+                                        {% for note in uploaded_notes %}
+
+                                            <a
+                                                href="{{ note.file.url }}"
+                                                target="_blank"
+                                                rel="noopener noreferrer"
+                                                class="uploaded-note-card"
+                                            >
+
+                                                <div class="note-file-icon">
+                                                    <i class="bi bi-file-earmark-text"></i>
+                                                </div>
+
+                                                <div class="note-file-info">
+
+                                                    <strong>
+                                                        {{ note.description }}
+                                                    </strong>
+
+                                                    <span>
+                                                        Uploaded
+                                                        {{ note.uploaded_at|date:"d M Y, h:i A" }}
+                                                    </span>
+
+                                                </div>
+
+                                                <div class="note-open-icon">
+                                                    <i class="bi bi-arrow-up-right"></i>
+                                                </div>
+
+                                            </a>
+
+                                        {% empty %}
+
+                                            <div class="empty-notes">
+
+                                                <i class="bi bi-folder2-open"></i>
+
+                                                <div>
+                                                    <strong>No resources yet</strong>
+
+                                                    <span>
+                                                        Upload learning materials for this session below.
+                                                    </span>
+                                                </div>
+
+                                            </div>
+
+                                        {% endfor %}
+
+                                    </div>
+
+                                {% endwith %}
+
+
+                                <!-- UPLOAD FORM -->
+
+                                <div class="notes-upload-area">
+
+                                    <div class="upload-area-heading">
+
+                                        <div class="upload-heading-icon">
+                                            <i class="bi bi-cloud-arrow-up"></i>
+                                        </div>
+
+                                        <div>
+                                            <h4>Add Learning Material</h4>
+
+                                            <p>
+                                                Share notes, assignments or reference documents.
+                                            </p>
+                                        </div>
+
+                                    </div>
+
+
+                                    <form
+                                        method="POST"
+                                        action="{% url 'attendance:upload_session_note' session.pk %}"
+                                        enctype="multipart/form-data"
+                                        class="session-upload-form"
+                                    >
+
+                                        {% csrf_token %}
+
+                                        <div class="upload-input-group">
+
+                                            <div class="upload-field">
+
+                                                <label>
+                                                    Document Name / Description
+                                                </label>
+
+                                                <input
+                                                    type="text"
+                                                    name="description"
+                                                    class="form-control"
+                                                    placeholder="e.g. Chapter 2 Notes"
+                                                    maxlength="255"
+                                                    required
+                                                >
+
+                                            </div>
+
+
+                                            <div class="upload-field">
+
+                                                <label>
+                                                    Select Document
+                                                </label>
+
+                                                <input
+                                                    type="file"
+                                                    name="file"
+                                                    class="form-control"
+                                                    accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.txt,.jpg,.jpeg,.png"
+                                                    required
+                                                >
+
+                                            </div>
+
+
+                                            <div class="upload-button-field">
+
+                                                <button
+                                                    type="submit"
+                                                    class="upload-submit"
+                                                >
+                                                    <i class="bi bi-upload"></i>
+                                                    Upload Notes
+                                                </button>
+
+                                            </div>
+
+                                        </div>
+
+                                        <small class="upload-help-text">
+                                            Supported formats: PDF, DOC, DOCX, PPT, PPTX,
+                                            XLS, XLSX, TXT and images. Maximum size: 10 MB.
+                                        </small>
+
+                                    </form>
+
+                                </div>
+
+                            </div>
+
+                        </td>
+
+                    </tr>
+
+
+                    {% empty %}
+
+                    <tr>
+                        <td colspan="6" class="sessions-empty">
+
+                            <i class="bi bi-calendar2-x"></i>
+
+                            <strong>
+                                {% if session_date_filter %}
+                                    No sessions found for this date
+                                {% else %}
+                                    No sessions available
+                                {% endif %}
+                            </strong>
+
+                            <span>
+                                {% if session_date_filter %}
+                                    Try selecting another date.
+                                {% else %}
+                                    Session records will appear here.
+                                {% endif %}
+                            </span>
+
+                            {% if session_date_filter %}
+                                <a href="{% url 'accounts:teacher_student_detail' student.pk %}"
+                                   class="session-clear-button">
+                                    Clear Date Filter
+                                </a>
+                            {% endif %}
+
+                        </td>
+                    </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+    </section>
+
+</div>
+
+
+<!-- ==========================================
+     SESSION EXPAND / COLLAPSE
+=========================================== -->
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+
+    const toggleButtons = document.querySelectorAll(".session-toggle");
+
+    toggleButtons.forEach(function (button) {
+
+        button.addEventListener("click", function () {
+
+            const targetId = this.getAttribute("data-target");
+
+            const detailRow = document.getElementById(targetId);
+
+            const mainRow = this.closest(".session-main-row");
+
+            if (!detailRow || !mainRow) {
+                return;
+            }
+
+            const isCurrentlyOpen = !detailRow.hidden;
+
+
+            // Close all other sessions
+
+            document.querySelectorAll(".session-detail-row").forEach(function (row) {
+                row.hidden = true;
+            });
+
+            document.querySelectorAll(".session-main-row").forEach(function (row) {
+                row.classList.remove("is-open");
+            });
+
+            document.querySelectorAll(".session-toggle").forEach(function (btn) {
+
+                btn.setAttribute("aria-expanded", "false");
+
+                btn.setAttribute("aria-label", "Show learning resources");
+
+            });
+
+
+            // Open selected session
+
+            if (!isCurrentlyOpen) {
+
+                detailRow.hidden = false;
+
+                mainRow.classList.add("is-open");
+
+                this.setAttribute("aria-expanded", "true");
+
+                this.setAttribute("aria-label", "Hide learning resources");
+
+            }
+
+        });
+
+    });
+
+});
+</script>
+
+{% endblock %}

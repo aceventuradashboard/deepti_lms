@@ -1,0 +1,520 @@
+
+{% extends "admin_base.html" %}
+
+{% block title %}{{ page_heading }}{% endblock %}
+{% block page_title %}{{ page_heading }}{% endblock %}
+
+{% block page_subtitle %}
+<p class="page-subtitle">
+    Manage teacher professional details, subject assignments and virtual classroom.
+</p>
+{% endblock %}
+
+{% block page_actions %}
+<a href="{% url 'teachers:teacher_list' %}" class="btn btn-outline-secondary">
+    <i class="bi bi-arrow-left me-1"></i> Back to Teachers
+</a>
+{% endblock %}
+
+{% block content %}
+
+<style>
+.teacher-page {
+    --teacher-primary: #4f46e5;
+    --teacher-border: #e8eaf0;
+    --teacher-muted: #737b8c;
+}
+
+.teacher-page .panel {
+    background: #fff;
+    border: 1px solid var(--teacher-border);
+    border-radius: 14px;
+    box-shadow: 0 3px 14px rgba(20, 30, 60, .035);
+}
+
+.teacher-page .panel-header {
+    padding: 18px 22px;
+    border-bottom: 1px solid var(--teacher-border);
+}
+
+.teacher-page .panel-body {
+    padding: 22px;
+}
+
+.teacher-page .section-title {
+    font-size: 15px;
+    font-weight: 700;
+    color: #252b3b;
+    margin-bottom: 4px;
+}
+
+.teacher-page .section-description {
+    color: var(--teacher-muted);
+    font-size: 13px;
+    margin-bottom: 18px;
+}
+
+.teacher-page .form-label {
+    font-size: 13px;
+    font-weight: 600;
+    color: #41495a;
+    margin-bottom: 7px;
+}
+
+.teacher-page .form-control,
+.teacher-page .form-select {
+    min-height: 42px;
+    border-color: #dfe3eb;
+    border-radius: 8px;
+    font-size: 14px;
+}
+
+.teacher-page textarea.form-control {
+    min-height: 100px;
+}
+
+.teacher-page .field-error {
+    font-size: 12px;
+    color: #dc3545;
+    margin-top: 5px;
+}
+
+.teacher-page .subject-list ul {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    list-style: none;
+    padding: 0;
+    margin: 0;
+}
+
+.teacher-page .subject-list li {
+    padding: 11px 13px;
+    border: 1px solid var(--teacher-border);
+    border-radius: 9px;
+    background: #fff;
+    font-size: 13px;
+}
+
+.teacher-page .subject-list label {
+    cursor: pointer;
+    margin-left: 5px;
+}
+
+.teacher-page .livekit-panel {
+    background: linear-gradient(145deg, #f5f6ff, #fff);
+    border: 1px solid #dfe2ff;
+    border-radius: 14px;
+    padding: 20px;
+}
+
+.teacher-page .livekit-icon {
+    width: 44px;
+    height: 44px;
+    display: grid;
+    place-items: center;
+    background: #e7e9ff;
+    color: #4f46e5;
+    border-radius: 12px;
+    font-size: 21px;
+}
+
+.teacher-page .muted-note {
+    color: var(--teacher-muted);
+    font-size: 12px;
+    line-height: 1.6;
+}
+
+.teacher-page .action-bar {
+    border-top: 1px solid var(--teacher-border);
+    padding-top: 18px;
+    margin-top: 24px;
+}
+
+@media (max-width: 767px) {
+    .teacher-page .panel-body,
+    .teacher-page .panel-header,
+    .teacher-page .livekit-panel {
+        padding: 16px;
+    }
+
+    .teacher-page .subject-list ul {
+        grid-template-columns: 1fr;
+    }
+}
+</style>
+
+<div class="teacher-page">
+
+    <div class="row g-4">
+
+        <!-- LEFT: TEACHER PROFILE AND SUBJECTS -->
+        <div class="col-xl-8 col-lg-7">
+
+            <div class="panel">
+
+                <div class="panel-header d-flex align-items-center gap-3">
+                    <div class="livekit-icon">
+                        <i class="bi bi-person-video3"></i>
+                    </div>
+
+                    <div>
+                        <h5 class="mb-1 fw-bold">Teacher Profile</h5>
+                        <p class="text-muted small mb-0">
+                            Update professional information and assigned subjects.
+                        </p>
+                    </div>
+                </div>
+
+                <div class="panel-body">
+
+                    <div class="mb-4">
+                        <h6 class="section-title">Account Information</h6>
+
+                        <div class="row g-3 mt-1">
+
+                            <div class="col-md-6">
+                                <label class="form-label">Teacher Name</label>
+                                <input
+                                    type="text"
+                                    class="form-control"
+                                    value="{{ teacher.user.get_full_name }}"
+                                    readonly
+                                >
+                            </div>
+
+                            <div class="col-md-6">
+                                <label class="form-label">Email Address</label>
+                                <input
+                                    type="email"
+                                    class="form-control"
+                                    value="{{ teacher.user.email }}"
+                                    readonly
+                                >
+                            </div>
+
+                            <div class="col-md-6">
+                                <label class="form-label">Phone Number</label>
+                                <input
+                                    type="text"
+                                    class="form-control"
+                                    value="{{ teacher.user.phone_number|default:'—' }}"
+                                    readonly
+                                >
+                            </div>
+
+                            <div class="col-md-6">
+                                <label class="form-label">Account Status</label>
+                                <div class="pt-2">
+                                    {% if teacher.user.is_active %}
+                                        <span class="badge bg-success">Active Account</span>
+                                    {% else %}
+                                        <span class="badge bg-danger">Inactive Account</span>
+                                    {% endif %}
+                                </div>
+                            </div>
+
+                        </div>
+
+                        <p class="muted-note mt-2 mb-0">
+                            Login credentials and personal account information
+                            are managed through User Management.
+                        </p>
+                    </div>
+
+                    <hr class="my-4">
+
+                    <form method="POST" novalidate>
+                        {% csrf_token %}
+
+                        {% if form.non_field_errors %}
+                            <div class="alert alert-danger">
+                                {{ form.non_field_errors }}
+                            </div>
+                        {% endif %}
+
+                        <!-- PROFESSIONAL INFORMATION -->
+                        <div class="mb-4">
+
+                            <h6 class="section-title">Professional Information</h6>
+
+                            <p class="section-description">
+                                Maintain the teacher's qualification and experience.
+                            </p>
+
+                            <div class="row g-3">
+
+                                <div class="col-md-6">
+                                    <label class="form-label">Qualification</label>
+                                    {{ form.qualification }}
+
+                                    {% for error in form.qualification.errors %}
+                                        <div class="field-error">{{ error }}</div>
+                                    {% endfor %}
+                                </div>
+
+                                <div class="col-md-6">
+                                    <label class="form-label">Specialization</label>
+                                    {{ form.specialization }}
+
+                                    {% for error in form.specialization.errors %}
+                                        <div class="field-error">{{ error }}</div>
+                                    {% endfor %}
+                                </div>
+
+                                <div class="col-md-6">
+                                    <label class="form-label">Experience (Years)</label>
+                                    {{ form.experience_years }}
+
+                                    {% for error in form.experience_years.errors %}
+                                        <div class="field-error">{{ error }}</div>
+                                    {% endfor %}
+                                </div>
+
+                                <div class="col-md-6">
+                                    <label class="form-label d-block">Teacher Status</label>
+
+                                    <div class="form-check mt-2">
+                                        {{ form.is_active }}
+
+                                        <label
+                                            class="form-check-label"
+                                            for="{{ form.is_active.id_for_label }}"
+                                        >
+                                            Active Teacher
+                                        </label>
+                                    </div>
+
+                                    {% for error in form.is_active.errors %}
+                                        <div class="field-error">{{ error }}</div>
+                                    {% endfor %}
+                                </div>
+
+                                <div class="col-12">
+                                    <label class="form-label">Teacher Bio</label>
+                                    {{ form.bio }}
+
+                                    {% for error in form.bio.errors %}
+                                        <div class="field-error">{{ error }}</div>
+                                    {% endfor %}
+                                </div>
+
+                            </div>
+                        </div>
+
+                        <hr class="my-4">
+
+                        <!-- SUBJECT ASSIGNMENT -->
+                        <div>
+
+                            <h6 class="section-title">Subject Assignment</h6>
+
+                            <p class="section-description">
+                                Select the subjects this teacher is qualified to teach.
+                            </p>
+
+                            <div class="subject-list">
+                                {{ form.subjects }}
+                            </div>
+
+                            {% for error in form.subjects.errors %}
+                                <div class="field-error">{{ error }}</div>
+                            {% endfor %}
+
+                        </div>
+
+                        <!-- ACTIONS -->
+                        <div class="action-bar d-flex justify-content-end gap-2">
+
+                            <a
+                                href="{% url 'teachers:teacher_list' %}"
+                                class="btn btn-light border px-4"
+                            >
+                                Cancel
+                            </a>
+
+                            <button type="submit" class="btn btn-primary px-4">
+                                <i class="bi bi-check2-circle me-1"></i>
+                                Save Teacher Details
+                            </button>
+
+                        </div>
+
+                    </form>
+
+                </div>
+            </div>
+
+        </div>
+
+        <!-- RIGHT: LIVEKIT CLASSROOM -->
+        <div class="col-xl-4 col-lg-5">
+
+            <div class="livekit-panel">
+
+                <div class="d-flex align-items-center gap-3 mb-3">
+
+                    <div class="livekit-icon">
+                        <i class="bi bi-camera-video"></i>
+                    </div>
+
+                    <div>
+                        <h6 class="fw-bold mb-1">Virtual Classroom</h6>
+                        <span class="small text-muted">LiveKit Integration</span>
+                    </div>
+
+                </div>
+
+                {% if teacher_room and teacher_room.is_active %}
+
+                    <div class="d-flex align-items-center justify-content-between mb-3">
+
+                        <span class="small fw-semibold">Classroom Status</span>
+
+                        <span class="badge bg-success">
+                            <i class="bi bi-check-circle me-1"></i>
+                            Active
+                        </span>
+
+                    </div>
+
+                    <h6 class="fw-bold mb-2">Classroom Generated</h6>
+
+                    <p class="muted-note mb-3">
+                        This permanent classroom is associated with this teacher
+                        and can be reused for future scheduled classes.
+                    </p>
+
+                    <label class="form-label">Room Name</label>
+
+                    <div class="input-group mb-3">
+
+                        <input
+                            type="text"
+                            class="form-control bg-white"
+                            id="livekitRoomName"
+                            value="{{ teacher_room.room_name }}"
+                            readonly
+                        >
+
+                        <button
+                            type="button"
+                            class="btn btn-outline-primary"
+                            onclick="navigator.clipboard.writeText(document.getElementById('livekitRoomName').value)"
+                            title="Copy room name"
+                        >
+                            <i class="bi bi-copy"></i>
+                        </button>
+
+                    </div>
+
+                    <div class="alert alert-success small mb-0">
+                        <i class="bi bi-check-circle me-1"></i>
+                        The room is saved and associated with this teacher.
+                    </div>
+
+                {% else %}
+
+                    <span class="badge bg-warning text-dark mb-3">
+                        Not Generated
+                    </span>
+
+                    <h6 class="fw-bold">Generate Teacher Classroom</h6>
+
+                    <p class="muted-note mb-3">
+                        Generate one permanent LiveKit room for this teacher.
+                        The same room will be reused for future scheduled classes.
+                    </p>
+
+                    {% if teacher.is_active and teacher.user.is_active %}
+
+                        <form
+                            method="POST"
+                            action="{% url 'meetings:create_teacher_room' teacher.pk %}"
+                        >
+                            {% csrf_token %}
+
+                            <button type="submit" class="btn btn-primary w-100">
+                                <i class="bi bi-camera-video me-2"></i>
+                                Generate LiveKit Room
+                            </button>
+                        </form>
+
+                    {% else %}
+
+                        <div class="alert alert-warning small mb-0">
+                            Activate the teacher profile and user account
+                            before generating the classroom.
+                        </div>
+
+                    {% endif %}
+
+                {% endif %}
+
+            </div>
+
+            <!-- SESSION INFORMATION -->
+            <div class="panel mt-3">
+
+                <div class="panel-body">
+
+                    <h6 class="fw-bold mb-2">
+                        <i class="bi bi-calendar-check text-primary me-2"></i>
+                        Class Sessions
+                    </h6>
+
+                    {% if session_count > 0 %}
+
+                        <h3 class="fw-bold text-success mb-1">
+                            {{ session_count }}
+                        </h3>
+
+                        <p class="muted-note mb-0">
+                            Sessions have been generated for this teacher's
+                            assigned student timetables.
+                        </p>
+
+                    {% else %}
+
+                        <span class="badge bg-warning text-dark mb-2">
+                            Pending
+                        </span>
+
+                        <p class="muted-note mb-0">
+                            No class sessions have been generated yet.
+                            Assign students and configure their timetables
+                            through Student Management.
+                        </p>
+
+                    {% endif %}
+
+                </div>
+
+            </div>
+
+            <div class="panel mt-3">
+
+                <div class="panel-body">
+
+                    <h6 class="fw-bold mb-2">
+                        <i class="bi bi-shield-check text-primary me-2"></i>
+                        Classroom Access
+                    </h6>
+
+                    <p class="muted-note mb-0">
+                        Students receive access through their assigned teacher
+                        and scheduled class. The LMS validates permissions
+                        before issuing LiveKit access.
+                    </p>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+{% endblock %}

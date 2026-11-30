@@ -1,0 +1,1145 @@
+
+{% extends "admin_base.html" %}
+
+{% block title %}{{ page_heading }}{% endblock %}
+{% block page_title %}{{ page_heading }}{% endblock %}
+
+{% block page_subtitle %}
+<p class="page-subtitle">
+    Configure student details, course assignments and individual class schedules.
+</p>
+{% endblock %}
+
+{% block page_actions %}
+<a href="{% url 'students:student_list' %}" class="btn btn-outline-secondary">
+    <i class="bi bi-arrow-left me-1"></i> Back to Students
+</a>
+{% endblock %}
+
+{% block content %}
+<style>
+    .mapping-row {
+        background: #fff;
+    }
+
+    .calendar-wrapper {
+        max-width: 430px;
+        border: 1px solid #dee2e6;
+        border-radius: 12px;
+        padding: 15px;
+        background: #fff;
+    }
+
+    .calendar-grid {
+        display: grid;
+        grid-template-columns: repeat(7, minmax(0, 1fr));
+        gap: 5px;
+    }
+
+    .calendar-weekday,
+    .calendar-day {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        min-height: 39px;
+        font-size: 13px;
+    }
+
+    .calendar-weekday {
+        color: #6c757d;
+        font-weight: 600;
+    }
+
+    .calendar-day {
+        border: 1px solid transparent;
+        border-radius: 8px;
+        background: #f8f9fa;
+        cursor: pointer;
+    }
+
+    .calendar-day:hover:not(:disabled) {
+        border-color: #0d6efd;
+    }
+
+    .calendar-day.selected {
+        background: #0d6efd;
+        color: #fff;
+        font-weight: 600;
+    }
+
+    .calendar-day.outside {
+        color: #adb5bd;
+        background: transparent;
+        cursor: default;
+    }
+
+    .calendar-day:disabled {
+        cursor: not-allowed;
+        opacity: .35;
+    }
+
+    .calendar-day.today {
+        border-color: #0d6efd;
+    }
+
+    .session-entry {
+        border: 1px solid #e5e7eb;
+        border-radius: 10px;
+        padding: 12px;
+        margin-bottom: 10px;
+        background: #fafafa;
+    }
+
+    .session-date-label {
+        font-weight: 600;
+        font-size: 14px;
+    }
+
+    .calendar-summary {
+        background: #f0f5ff;
+        border-radius: 10px;
+        padding: 12px;
+    }
+
+    .calendar-day:focus-visible {
+        outline: 2px solid #0d6efd;
+        outline-offset: 2px;
+    }
+</style>
+
+<div class="row justify-content-center">
+<div class="col-xl-11 col-lg-12">
+
+<div class="card border-0 shadow-sm">
+<div class="card-header bg-white py-3">
+    <h5 class="mb-0 fw-semibold">
+        <i class="bi bi-mortarboard me-2"></i>
+        Student Information
+    </h5>
+</div>
+
+<div class="card-body p-4">
+
+<form method="POST" novalidate id="student-form">
+{% csrf_token %}
+
+{% if form.non_field_errors %}
+<div class="alert alert-danger">{{ form.non_field_errors }}</div>
+{% endif %}
+
+<h6 class="fw-semibold mb-3">Student Details</h6>
+
+<div class="row g-3">
+    {% for field in form %}
+        {% if field.name == "student_code" or field.name == "date_of_birth" or field.name == "first_name" or field.name == "last_name" or field.name == "gender" or field.name == "phone_number" %}
+        <div class="col-md-6">
+            <label class="form-label">
+                {{ field.label }}
+                {% if field.field.required %}<span class="text-danger">*</span>{% endif %}
+            </label>
+            {{ field }}
+            {% for error in field.errors %}
+                <div class="text-danger small">{{ error }}</div>
+            {% endfor %}
+        </div>
+        {% endif %}
+    {% endfor %}
+</div>
+
+<hr class="my-4">
+
+<h6 class="fw-semibold mb-3">
+    <i class="bi bi-people me-2"></i> Parent Mapping
+</h6>
+
+<div class="mb-3">
+    <label class="form-label">
+        Parent Account <span class="text-danger">*</span>
+    </label>
+    {{ form.parent }}
+    {% for error in form.parent.errors %}
+        <div class="text-danger small">{{ error }}</div>
+    {% endfor %}
+    <small class="text-muted">
+        Select an existing Parent account. One parent can have multiple students.
+    </small>
+</div>
+
+<hr class="my-4">
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h6 class="fw-semibold mb-1">
+            <i class="bi bi-journal-bookmark me-2"></i>
+            Course, Teacher & Class Schedule
+        </h6>
+        <small class="text-muted">
+            Configure a separate schedule and fee for each course.
+        </small>
+    </div>
+
+    <button type="button" class="btn btn-outline-primary btn-sm" id="add-mapping">
+        <i class="bi bi-plus-lg me-1"></i> Add Course
+    </button>
+</div>
+
+{{ mapping_formset.management_form }}
+
+{% if mapping_formset.non_form_errors %}
+<div class="alert alert-danger">
+    {{ mapping_formset.non_form_errors }}
+</div>
+{% endif %}
+
+<div id="mapping-container">
+
+{% for mapping_form in mapping_formset %}
+<div class="mapping-row border rounded p-3 mb-4">
+
+    {% for hidden in mapping_form.hidden_fields %}
+        {{ hidden }}
+    {% endfor %}
+
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h6 class="fw-semibold mb-0">
+            Course Assignment {{ forloop.counter }}
+        </h6>
+
+        <button type="button" class="btn btn-sm btn-outline-danger remove-mapping">
+            <i class="bi bi-trash me-1"></i> Remove
+        </button>
+    </div>
+
+    {% if mapping_form.non_field_errors %}
+    <div class="alert alert-danger">
+        {{ mapping_form.non_field_errors }}
+    </div>
+    {% endif %}
+
+    <div class="row g-3">
+
+        <div class="col-md-6">
+            <label class="form-label">Subject / Course</label>
+            {{ mapping_form.subject }}
+            {% for error in mapping_form.subject.errors %}
+                <div class="text-danger small">{{ error }}</div>
+            {% endfor %}
+        </div>
+
+        <div class="col-md-6">
+            <label class="form-label">Assigned Teacher</label>
+            {{ mapping_form.teacher }}
+            {% for error in mapping_form.teacher.errors %}
+                <div class="text-danger small">{{ error }}</div>
+            {% endfor %}
+        </div>
+
+        <div class="col-md-6">
+            <label class="form-label">Fee Per Session (₹)</label>
+            {{ mapping_form.fee_per_session }}
+            {% for error in mapping_form.fee_per_session.errors %}
+                <div class="text-danger small">{{ error }}</div>
+            {% endfor %}
+        </div>
+
+    </div>
+
+    <hr class="my-4">
+
+    <h6 class="fw-semibold mb-3">
+        <i class="bi bi-calendar3 me-2"></i>
+        Class Schedule
+    </h6>
+
+    <div class="alert alert-light border small">
+        Choose the complete scheduling period first. Then select the exact
+        dates on which classes will take place.
+    </div>
+
+    <div class="row g-3 mb-4">
+
+        <div class="col-md-6">
+            <label class="form-label">Schedule Valid From</label>
+            {{ mapping_form.valid_from }}
+            {% for error in mapping_form.valid_from.errors %}
+                <div class="text-danger small">{{ error }}</div>
+            {% endfor %}
+        </div>
+
+        <div class="col-md-6">
+            <label class="form-label">Schedule Valid Until</label>
+            {{ mapping_form.valid_until }}
+            {% for error in mapping_form.valid_until.errors %}
+                <div class="text-danger small">{{ error }}</div>
+            {% endfor %}
+        </div>
+
+    </div>
+
+    <div class="row g-4">
+
+        <div class="col-lg-6">
+
+            <div class="calendar-wrapper">
+
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <button type="button" class="btn btn-sm btn-light calendar-prev">
+                        <i class="bi bi-chevron-left"></i>
+                    </button>
+
+                    <strong class="calendar-month-label"></strong>
+
+                    <button type="button" class="btn btn-sm btn-light calendar-next">
+                        <i class="bi bi-chevron-right"></i>
+                    </button>
+                </div>
+
+                <div class="calendar-grid calendar-weekdays mb-2">
+                    <div class="calendar-weekday">Mon</div>
+                    <div class="calendar-weekday">Tue</div>
+                    <div class="calendar-weekday">Wed</div>
+                    <div class="calendar-weekday">Thu</div>
+                    <div class="calendar-weekday">Fri</div>
+                    <div class="calendar-weekday">Sat</div>
+                    <div class="calendar-weekday">Sun</div>
+                </div>
+
+                <div class="calendar-grid calendar-days"></div>
+
+                <div class="small text-muted mt-3">
+                    Select or deselect dates to add or remove classes.
+                    Dates outside the validity range are disabled.
+                </div>
+
+            </div>
+
+        </div>
+
+        <div class="col-lg-6">
+
+            <div class="calendar-summary mb-3">
+                <div class="d-flex justify-content-between">
+                    <span class="text-muted small">Selected sessions</span>
+                    <strong class="selected-count">0</strong>
+                </div>
+
+                <div class="d-flex justify-content-between mt-2">
+                    <span class="text-muted small">Estimated course fee</span>
+                    <strong class="estimated-fee">₹0.00</strong>
+                </div>
+            </div>
+
+            <h6 class="fw-semibold mb-2">Selected Class Dates & Timings</h6>
+
+            <div class="selected-session-list">
+                <div class="text-muted small">
+                    Select dates from the calendar to configure their timings.
+                </div>
+            </div>
+
+            {% if mapping_form.sessions_data.errors %}
+                {% for error in mapping_form.sessions_data.errors %}
+                    <div class="text-danger small">{{ error }}</div>
+                {% endfor %}
+            {% endif %}
+
+        </div>
+
+    </div>
+
+    <div class="form-check mt-4">
+        {{ mapping_form.is_active }}
+        <label class="form-check-label">Active Course Assignment</label>
+    </div>
+
+    {% if mapping_form.DELETE %}
+        <div class="d-none">{{ mapping_form.DELETE }}</div>
+    {% endif %}
+
+</div>
+{% endfor %}
+
+</div>
+
+<template id="empty-mapping-form">
+<div class="mapping-row border rounded p-3 mb-4">
+
+    {% with mapping_form=mapping_formset.empty_form %}
+
+    {% for hidden in mapping_form.hidden_fields %}
+        {{ hidden }}
+    {% endfor %}
+
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h6 class="fw-semibold mb-0">New Course Assignment</h6>
+
+        <button type="button" class="btn btn-sm btn-outline-danger remove-mapping">
+            <i class="bi bi-trash me-1"></i> Remove
+        </button>
+    </div>
+
+    <div class="row g-3">
+
+        <div class="col-md-6">
+            <label class="form-label">Subject / Course</label>
+            {{ mapping_form.subject }}
+        </div>
+
+        <div class="col-md-6">
+            <label class="form-label">Assigned Teacher</label>
+            {{ mapping_form.teacher }}
+        </div>
+
+        <div class="col-md-6">
+            <label class="form-label">Fee Per Session (₹)</label>
+            {{ mapping_form.fee_per_session }}
+        </div>
+
+    </div>
+
+    <hr class="my-4">
+
+    <h6 class="fw-semibold mb-3">
+        <i class="bi bi-calendar3 me-2"></i> Class Schedule
+    </h6>
+
+    <div class="row g-3 mb-4">
+
+        <div class="col-md-6">
+            <label class="form-label">Schedule Valid From</label>
+            {{ mapping_form.valid_from }}
+        </div>
+
+        <div class="col-md-6">
+            <label class="form-label">Schedule Valid Until</label>
+            {{ mapping_form.valid_until }}
+        </div>
+
+    </div>
+
+    <div class="row g-4">
+
+        <div class="col-lg-6">
+
+            <div class="calendar-wrapper">
+
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <button type="button" class="btn btn-sm btn-light calendar-prev">
+                        <i class="bi bi-chevron-left"></i>
+                    </button>
+
+                    <strong class="calendar-month-label"></strong>
+
+                    <button type="button" class="btn btn-sm btn-light calendar-next">
+                        <i class="bi bi-chevron-right"></i>
+                    </button>
+                </div>
+
+                <div class="calendar-grid calendar-weekdays mb-2">
+                    <div class="calendar-weekday">Mon</div>
+                    <div class="calendar-weekday">Tue</div>
+                    <div class="calendar-weekday">Wed</div>
+                    <div class="calendar-weekday">Thu</div>
+                    <div class="calendar-weekday">Fri</div>
+                    <div class="calendar-weekday">Sat</div>
+                    <div class="calendar-weekday">Sun</div>
+                </div>
+
+                <div class="calendar-grid calendar-days"></div>
+
+                <div class="small text-muted mt-3">
+                    Select dates within the validity range.
+                </div>
+
+            </div>
+
+        </div>
+
+        <div class="col-lg-6">
+
+            <div class="calendar-summary mb-3">
+                <div class="d-flex justify-content-between">
+                    <span class="text-muted small">Selected sessions</span>
+                    <strong class="selected-count">0</strong>
+                </div>
+
+                <div class="d-flex justify-content-between mt-2">
+                    <span class="text-muted small">Estimated course fee</span>
+                    <strong class="estimated-fee">₹0.00</strong>
+                </div>
+            </div>
+
+            <h6 class="fw-semibold mb-2">Selected Class Dates & Timings</h6>
+
+            <div class="selected-session-list">
+                <div class="text-muted small">
+                    Select dates from the calendar.
+                </div>
+            </div>
+
+        </div>
+
+    </div>
+
+    <div class="form-check mt-4">
+        {{ mapping_form.is_active }}
+        <label class="form-check-label">Active Course Assignment</label>
+    </div>
+
+    {% if mapping_form.DELETE %}
+        <div class="d-none">{{ mapping_form.DELETE }}</div>
+    {% endif %}
+
+    {% endwith %}
+
+</div>
+</template>
+
+<hr class="my-4">
+
+<h6 class="fw-semibold mb-3">Additional Information</h6>
+
+<div class="mb-3">
+    <label class="form-label">Address</label>
+    {{ form.address }}
+    {% for error in form.address.errors %}
+        <div class="text-danger small">{{ error }}</div>
+    {% endfor %}
+</div>
+
+<div class="mb-3">
+    <label class="form-label">Notes</label>
+    {{ form.notes }}
+    {% for error in form.notes.errors %}
+        <div class="text-danger small">{{ error }}</div>
+    {% endfor %}
+</div>
+
+<div class="form-check mb-3">
+    {{ form.is_active }}
+    <label class="form-check-label" for="{{ form.is_active.id_for_label }}">
+        Active Student
+    </label>
+    {% for error in form.is_active.errors %}
+        <div class="text-danger small">{{ error }}</div>
+    {% endfor %}
+</div>
+
+<hr class="my-4">
+
+<div class="d-flex justify-content-end gap-2">
+    <a href="{% url 'students:student_list' %}" class="btn btn-light border">
+        Cancel
+    </a>
+
+    <button type="submit" class="btn btn-primary">
+        <i class="bi bi-check-lg me-1"></i>
+        {% if is_create %}Create Student{% else %}Save Changes{% endif %}
+    </button>
+</div>
+
+</form>
+</div>
+</div>
+
+</div>
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+
+    const container = document.getElementById("mapping-container");
+    const addButton = document.getElementById("add-mapping");
+    const template = document.getElementById("empty-mapping-form");
+    const prefix = "{{ mapping_formset.prefix }}";
+    const totalForms = document.getElementById(
+        "id_" + prefix + "-TOTAL_FORMS"
+    );
+
+    if (!container || !addButton || !template || !totalForms) {
+        console.error("Course mapping formset elements not found.");
+        return;
+    }
+
+    function formatDate(date) {
+        const year = date.getFullYear();
+        const month = String(date.getMonth() + 1).padStart(2, "0");
+        const day = String(date.getDate()).padStart(2, "0");
+        return `${year}-${month}-${day}`;
+    }
+
+    function parseDate(value) {
+        if (!value) return null;
+
+        const parts = value.split("-").map(Number);
+
+        if (parts.length !== 3 || parts.some(Number.isNaN)) {
+            return null;
+        }
+
+        return new Date(parts[0], parts[1] - 1, parts[2]);
+    }
+
+    function escapeHtml(value) {
+        return String(value).replace(/[&<>"']/g, function (char) {
+            return {
+                "&": "&amp;",
+                "<": "&lt;",
+                ">": "&gt;",
+                '"': "&quot;",
+                "'": "&#039;"
+            }[char];
+        });
+    }
+
+    function initializeMappingRow(row) {
+
+        if (row.dataset.initialized === "true") return;
+        row.dataset.initialized = "true";
+
+        const subjectSelect = row.querySelector(".subject-select");
+        const teacherSelect = row.querySelector(".teacher-select");
+
+        const startInput = row.querySelector(".cycle-start-date");
+        const endInput = row.querySelector(".cycle-end-date");
+        const sessionsInput = row.querySelector(".sessions-data");
+        const feeInput = row.querySelector(".fee-per-session");
+
+        const calendarLabel = row.querySelector(".calendar-month-label");
+        const calendarDays = row.querySelector(".calendar-days");
+        const previousButton = row.querySelector(".calendar-prev");
+        const nextButton = row.querySelector(".calendar-next");
+
+        const sessionList = row.querySelector(".selected-session-list");
+        const selectedCount = row.querySelector(".selected-count");
+        const estimatedFee = row.querySelector(".estimated-fee");
+
+        if (
+            !startInput || !endInput || !sessionsInput ||
+            !calendarLabel || !calendarDays || !sessionList
+        ) {
+            console.error("Calendar fields missing in course row.");
+            return;
+        }
+
+        let selectedSessions = [];
+
+        try {
+            const parsed = JSON.parse(sessionsInput.value || "[]");
+            if (Array.isArray(parsed)) {
+                selectedSessions = parsed;
+            }
+        } catch (error) {
+            console.error("Could not read saved class dates.", error);
+        }
+
+        selectedSessions = selectedSessions
+            .filter(item => item && item.date)
+            .map(item => ({
+                date: item.date,
+                start_time: item.start_time || "10:00",
+                end_time: item.end_time || "11:00"
+            }));
+
+        const today = new Date();
+        let displayedMonth = new Date(
+            today.getFullYear(),
+            today.getMonth(),
+            1
+        );
+
+        const existingStart = parseDate(startInput.value);
+        if (existingStart) {
+            displayedMonth = new Date(
+                existingStart.getFullYear(),
+                existingStart.getMonth(),
+                1
+            );
+        }
+
+        async function loadTeachers(selectedTeacher = null) {
+
+            if (!subjectSelect || !teacherSelect) return;
+
+            const subjectId = subjectSelect.value;
+
+            teacherSelect.innerHTML =
+                '<option value="">Select Teacher</option>';
+
+            if (!subjectId) return;
+
+            teacherSelect.disabled = true;
+
+            try {
+                const url = "{% url 'students:subject_teachers' %}" +
+                    "?subject_id=" + encodeURIComponent(subjectId);
+
+                const response = await fetch(url);
+
+                if (!response.ok) {
+                    throw new Error("Unable to load teachers.");
+                }
+
+                const data = await response.json();
+
+                data.teachers.forEach(function (teacher) {
+                    const option = document.createElement("option");
+                    option.value = teacher.id;
+                    option.textContent = teacher.name;
+
+                    if (
+                        String(teacher.id) === String(selectedTeacher)
+                    ) {
+                        option.selected = true;
+                    }
+
+                    teacherSelect.appendChild(option);
+                });
+
+            } catch (error) {
+                console.error(error);
+            } finally {
+                teacherSelect.disabled = false;
+            }
+        }
+
+        if (subjectSelect && teacherSelect) {
+            const existingTeacher = teacherSelect.value;
+
+            subjectSelect.addEventListener("change", function () {
+                loadTeachers();
+            });
+
+            if (subjectSelect.value) {
+                loadTeachers(existingTeacher);
+            }
+        }
+
+        function getRange() {
+            return {
+                start: parseDate(startInput.value),
+                end: parseDate(endInput.value)
+            };
+        }
+
+        function isWithinRange(dateString) {
+            const date = parseDate(dateString);
+            const range = getRange();
+
+            if (!date || !range.start || !range.end) return false;
+
+            return date >= range.start && date <= range.end;
+        }
+
+        function syncHiddenField() {
+            sessionsInput.value = JSON.stringify(
+                selectedSessions.sort((a, b) =>
+                    a.date.localeCompare(b.date)
+                )
+            );
+        }
+
+        function updateSummary() {
+
+            const count = selectedSessions.length;
+            const fee = parseFloat(feeInput?.value || "0") || 0;
+
+            selectedCount.textContent = count;
+
+            estimatedFee.textContent = new Intl.NumberFormat(
+                "en-IN",
+                {
+                    style: "currency",
+                    currency: "INR",
+                    minimumFractionDigits: 2
+                }
+            ).format(count * fee);
+        }
+
+        function renderSessionList() {
+
+            if (!selectedSessions.length) {
+                sessionList.innerHTML =
+                    '<div class="text-muted small">' +
+                    'Select dates from the calendar to configure timings.' +
+                    '</div>';
+
+                syncHiddenField();
+                updateSummary();
+                return;
+            }
+
+            selectedSessions.sort((a, b) =>
+                a.date.localeCompare(b.date)
+            );
+
+            sessionList.innerHTML = selectedSessions.map(function (item) {
+
+                const date = parseDate(item.date);
+
+                const readableDate = date
+                    ? date.toLocaleDateString("en-IN", {
+                        weekday: "short",
+                        day: "2-digit",
+                        month: "short",
+                        year: "numeric"
+                    })
+                    : item.date;
+
+                return `
+                    <div class="session-entry" data-session-date="${escapeHtml(item.date)}">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <span class="session-date-label">
+                                ${escapeHtml(readableDate)}
+                            </span>
+
+                            <button type="button"
+                                class="btn btn-sm btn-outline-danger remove-session"
+                                data-date="${escapeHtml(item.date)}">
+                                <i class="bi bi-x-lg"></i>
+                            </button>
+                        </div>
+
+                        <div class="row g-2">
+                            <div class="col-6">
+                                <label class="form-label small">Start Time</label>
+                                <input type="time"
+                                    class="form-control form-control-sm session-start"
+                                    value="${escapeHtml(item.start_time)}"
+                                    required>
+                            </div>
+
+                            <div class="col-6">
+                                <label class="form-label small">End Time</label>
+                                <input type="time"
+                                    class="form-control form-control-sm session-end"
+                                    value="${escapeHtml(item.end_time)}"
+                                    required>
+                            </div>
+                        </div>
+
+                        <div class="session-time-error text-danger small mt-1"></div>
+                    </div>
+                `;
+            }).join("");
+
+            syncHiddenField();
+            updateSummary();
+        }
+
+        function renderCalendar() {
+
+            const year = displayedMonth.getFullYear();
+            const month = displayedMonth.getMonth();
+
+            calendarLabel.textContent = displayedMonth.toLocaleDateString(
+                "en-IN",
+                {
+                    month: "long",
+                    year: "numeric"
+                }
+            );
+
+            calendarDays.innerHTML = "";
+
+            const firstDay = new Date(year, month, 1);
+            const totalDays = new Date(year, month + 1, 0).getDate();
+
+            const offset = (firstDay.getDay() + 6) % 7;
+
+            for (let i = 0; i < offset; i++) {
+                const blank = document.createElement("div");
+                blank.className = "calendar-day outside";
+                calendarDays.appendChild(blank);
+            }
+
+            const selectedDates = new Set(
+                selectedSessions.map(item => item.date)
+            );
+
+            for (let day = 1; day <= totalDays; day++) {
+
+                const date = new Date(year, month, day);
+                const dateString = formatDate(date);
+
+                const button = document.createElement("button");
+                button.type = "button";
+                button.textContent = day;
+                button.className = "calendar-day";
+
+                if (selectedDates.has(dateString)) {
+                    button.classList.add("selected");
+                }
+
+                if (dateString === formatDate(today)) {
+                    button.classList.add("today");
+                }
+
+                if (!isWithinRange(dateString)) {
+                    button.disabled = true;
+                    button.title = "Outside the selected schedule range";
+                }
+
+                button.addEventListener("click", function () {
+                    toggleDate(dateString);
+                });
+
+                calendarDays.appendChild(button);
+            }
+
+            const totalCells = offset + totalDays;
+            const remaining = (7 - (totalCells % 7)) % 7;
+
+            for (let i = 0; i < remaining; i++) {
+                const blank = document.createElement("div");
+                blank.className = "calendar-day outside";
+                calendarDays.appendChild(blank);
+            }
+        }
+
+        function toggleDate(dateString) {
+
+            if (!isWithinRange(dateString)) {
+                alert("Select a date within the schedule validity range.");
+                return;
+            }
+
+            const existingIndex = selectedSessions.findIndex(
+                item => item.date === dateString
+            );
+
+            if (existingIndex >= 0) {
+                selectedSessions.splice(existingIndex, 1);
+            } else {
+                selectedSessions.push({
+                    date: dateString,
+                    start_time: "10:00",
+                    end_time: "11:00"
+                });
+            }
+
+            renderCalendar();
+            renderSessionList();
+        }
+
+        startInput.addEventListener("change", function () {
+            const start = parseDate(startInput.value);
+            const end = parseDate(endInput.value);
+
+            if (start && end && start > end) {
+                endInput.value = "";
+            }
+
+            selectedSessions = selectedSessions.filter(
+                item => isWithinRange(item.date)
+            );
+
+            if (start) {
+                displayedMonth = new Date(
+                    start.getFullYear(),
+                    start.getMonth(),
+                    1
+                );
+            }
+
+            renderCalendar();
+            renderSessionList();
+        });
+
+        endInput.addEventListener("change", function () {
+            const start = parseDate(startInput.value);
+            const end = parseDate(endInput.value);
+
+            if (start && end && end < start) {
+                alert("Schedule end date cannot be before start date.");
+                endInput.value = "";
+            }
+
+            selectedSessions = selectedSessions.filter(
+                item => isWithinRange(item.date)
+            );
+
+            renderCalendar();
+            renderSessionList();
+        });
+
+        if (previousButton) {
+            previousButton.addEventListener("click", function () {
+                displayedMonth = new Date(
+                    displayedMonth.getFullYear(),
+                    displayedMonth.getMonth() - 1,
+                    1
+                );
+                renderCalendar();
+            });
+        }
+
+        if (nextButton) {
+            nextButton.addEventListener("click", function () {
+                displayedMonth = new Date(
+                    displayedMonth.getFullYear(),
+                    displayedMonth.getMonth() + 1,
+                    1
+                );
+                renderCalendar();
+            });
+        }
+
+        if (feeInput) {
+            feeInput.addEventListener("input", updateSummary);
+        }
+
+        sessionList.addEventListener("input", function (event) {
+
+            const entry = event.target.closest(".session-entry");
+            if (!entry) return;
+
+            const dateString = entry.dataset.sessionDate;
+
+            const session = selectedSessions.find(
+                item => item.date === dateString
+            );
+
+            if (!session) return;
+
+            if (event.target.classList.contains("session-start")) {
+                session.start_time = event.target.value;
+            }
+
+            if (event.target.classList.contains("session-end")) {
+                session.end_time = event.target.value;
+            }
+
+            const errorElement = entry.querySelector(
+                ".session-time-error"
+            );
+
+            if (
+                session.start_time &&
+                session.end_time &&
+                session.end_time <= session.start_time
+            ) {
+                errorElement.textContent =
+                    "End time must be later than start time.";
+            } else {
+                errorElement.textContent = "";
+            }
+
+            syncHiddenField();
+        });
+
+        sessionList.addEventListener("click", function (event) {
+
+            const button = event.target.closest(".remove-session");
+            if (!button) return;
+
+            const dateString = button.dataset.date;
+
+            selectedSessions = selectedSessions.filter(
+                item => item.date !== dateString
+            );
+
+            renderCalendar();
+            renderSessionList();
+        });
+
+        renderCalendar();
+        renderSessionList();
+    }
+
+    container.querySelectorAll(".mapping-row").forEach(
+        initializeMappingRow
+    );
+
+    addButton.addEventListener("click", function () {
+
+        const index = parseInt(totalForms.value, 10);
+
+        const html = template.innerHTML.replace(
+            /__prefix__/g,
+            index
+        );
+
+        container.insertAdjacentHTML("beforeend", html);
+
+        const newRow = container.lastElementChild;
+
+        initializeMappingRow(newRow);
+
+        totalForms.value = index + 1;
+
+        newRow.scrollIntoView({
+            behavior: "smooth",
+            block: "start"
+        });
+    });
+
+    container.addEventListener("click", function (event) {
+
+        const removeButton = event.target.closest(".remove-mapping");
+        if (!removeButton) return;
+
+        const row = removeButton.closest(".mapping-row");
+
+        const deleteInput = row.querySelector(
+            'input[type="checkbox"][name$="-DELETE"]'
+        );
+
+        if (deleteInput) {
+            deleteInput.checked = true;
+            row.classList.add("d-none");
+        } else {
+            row.remove();
+            totalForms.value = container.querySelectorAll(
+                ".mapping-row"
+            ).length;
+        }
+    });
+
+    document.getElementById("student-form").addEventListener(
+        "submit",
+        function (event) {
+
+            let valid = true;
+
+            container.querySelectorAll(
+                '.mapping-row:not(.d-none)'
+            ).forEach(function (row) {
+
+                const sessionsInput = row.querySelector(".sessions-data");
+                if (!sessionsInput) return;
+
+                let sessions = [];
+
+                try {
+                    sessions = JSON.parse(sessionsInput.value || "[]");
+                } catch (error) {
+                    valid = false;
+                    return;
+                }
+
+                for (const session of sessions) {
+                    if (
+                        !session.start_time ||
+                        !session.end_time ||
+                        session.end_time <= session.start_time
+                    ) {
+                        valid = false;
+                    }
+                }
+            });
+
+            if (!valid) {
+                event.preventDefault();
+                alert(
+                    "Please check the selected class dates and timings. " +
+                    "Every end time must be later than its start time."
+                );
+            }
+        }
+    );
+
+});
+</script>
+
+{% endblock %}

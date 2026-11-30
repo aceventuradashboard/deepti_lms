@@ -1,0 +1,141 @@
+
+{% extends "admin_base.html" %}
+
+{% block title %}{{ page_heading }}{% endblock %}
+{% block page_title %}{{ page_heading }}{% endblock %}
+
+{% block page_subtitle %}
+<p class="page-subtitle">
+    Configure subject information and availability.
+</p>
+{% endblock %}
+
+{% block page_actions %}
+<a href="{% url 'subjects:subject_list' %}"
+   class="btn btn-outline-secondary">
+    <i class="bi bi-arrow-left me-1"></i>
+    Back to Subjects
+</a>
+{% endblock %}
+
+{% block content %}
+
+<div class="row justify-content-center">
+
+    <div class="col-xl-8 col-lg-10">
+
+        <div class="card border-0 shadow-sm">
+
+            <div class="card-header bg-white py-3">
+
+                <h5 class="mb-0 fw-semibold">
+                    <i class="bi bi-book me-2"></i>
+                    Subject Information
+                </h5>
+
+            </div>
+
+            <div class="card-body p-4">
+
+                <form method="POST" novalidate>
+
+                    {% csrf_token %}
+
+                    {% if form.non_field_errors %}
+                        <div class="alert alert-danger">
+                            {{ form.non_field_errors }}
+                        </div>
+                    {% endif %}
+
+                    <div class="mb-3">
+
+                        <label class="form-label">
+                            Subject Code <span class="text-danger">*</span>
+                        </label>
+
+                        {{ form.subject_code }}
+
+                        {% for error in form.subject_code.errors %}
+                            <div class="text-danger small">{{ error }}</div>
+                        {% endfor %}
+
+                        <small class="text-muted">
+                            Example: MATH01, SCI01, ENG01
+                        </small>
+
+                    </div>
+
+                    <div class="mb-3">
+
+                        <label class="form-label">
+                            Subject Name <span class="text-danger">*</span>
+                        </label>
+
+                        {{ form.subject_name }}
+
+                        {% for error in form.subject_name.errors %}
+                            <div class="text-danger small">{{ error }}</div>
+                        {% endfor %}
+
+                    </div>
+
+                    <div class="mb-3">
+
+                        <label class="form-label">
+                            Description
+                        </label>
+
+                        {{ form.description }}
+
+                        {% for error in form.description.errors %}
+                            <div class="text-danger small">{{ error }}</div>
+                        {% endfor %}
+
+                    </div>
+
+                    <div class="form-check mb-4">
+
+                        {{ form.is_active }}
+
+                        <label class="form-check-label"
+                               for="{{ form.is_active.id_for_label }}">
+                            Active Subject
+                        </label>
+
+                    </div>
+
+                    <hr>
+
+                    <div class="d-flex justify-content-end gap-2">
+
+                        <a href="{% url 'subjects:subject_list' %}"
+                           class="btn btn-light border">
+                            Cancel
+                        </a>
+
+                        <button type="submit"
+                                class="btn btn-primary">
+
+                            <i class="bi bi-check-lg me-1"></i>
+
+                            {% if is_create %}
+                                Create Subject
+                            {% else %}
+                                Save Changes
+                            {% endif %}
+
+                        </button>
+
+                    </div>
+
+                </form>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+{% endblock %}

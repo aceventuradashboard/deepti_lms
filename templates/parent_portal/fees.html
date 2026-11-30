@@ -1,0 +1,28 @@
+{% extends "parent_base.html" %}
+{% block title %}Fee{% endblock %}
+{% block page_title %}Fee{% endblock %}
+{% block page_subtitle %}<p class="page-subtitle">View fee requests and submit payment receipts.</p>{% endblock %}
+{% block content %}
+<div class="container-fluid py-3">
+  {% if messages %}{% for message in messages %}<div class="alert alert-{{ message.tags }}">{{ message }}</div>{% endfor %}{% endif %}
+  {% if children|length > 1 %}<form method="get" class="mb-3"><label class="form-label">Select child</label><select name="student" class="form-select" onchange="this.form.submit()">{% for child in children %}<option value="{{ child.pk }}" {% if child.pk == selected_student.pk %}selected{% endif %}>{{ child }}</option>{% endfor %}</select></form>{% endif %}
+  {% for bill in bills %}
+    <div class="card border-0 shadow-sm mb-4"><div class="card-body p-4">
+      <div class="d-flex justify-content-between flex-wrap gap-2"><div><h5>{{ bill.billing_cycle.academic_mapping.subject }}</h5><p class="text-muted mb-1">{{ bill.billing_cycle.start_date|date:"d M Y" }} – {{ bill.billing_cycle.end_date|date:"d M Y" }}</p></div><div class="text-end"><span class="badge bg-primary">Fee due</span>{% if bill.billing_cycle.notification_date %}<p class="small text-muted mt-2 mb-0">Payment due by {{ bill.billing_cycle.notification_date|date:"d M Y" }}</p>{% endif %}</div></div>
+      <h2 class="my-3">₹{{ bill.net_payable|floatformat:2 }}</h2>
+      {% if bill.billing_cycle.parent_message %}<p>{{ bill.billing_cycle.parent_message }}</p>{% endif %}
+      {% if bill.payment.status == "PAID" %}<div class="alert alert-success"><strong>Payment Confirmed</strong><br>Your payment has been verified by the administration{% if bill.payment.verified_at %} on {{ bill.payment.verified_at|date:"d M Y, h:i A" }}{% endif %}.</div>
+      {% elif bill.payment.status == "RECEIPT_SUBMITTED" %}<div class="alert alert-warning">Receipt submitted. Your payment is awaiting Admin verification.</div>
+      {% elif bill.payment.status == "REJECTED" %}<div class="alert alert-danger">Receipt was not accepted. Please review the Admin note and upload a new receipt. {{ bill.payment.admin_note }}</div><div class="row g-3 mt-2">
+        <div class="col-md-6"><div class="border rounded p-3 h-100"><h6>Scan & Pay</h6>{% if payment_instructions.qr_code %}<img src="{{ payment_instructions.qr_code.url }}" alt="Payment QR code" style="max-width:210px;width:100%">{% endif %}{% if payment_instructions.upi_id %}<p>UPI: {{ payment_instructions.upi_id }}</p>{% endif %}</div></div><div class="col-md-6"><div class="border rounded p-3 h-100"><h6>Bank Details</h6><p>{{ payment_instructions.account_name }} · {{ payment_instructions.bank_name }}</p><p>Account: {{ payment_instructions.account_number }}</p><p>IFSC: {{ payment_instructions.ifsc_code }}</p></div></div></div>
+      {% else %}
+      <div class="row g-3 mt-2">
+        <div class="col-md-6"><div class="border rounded p-3 h-100"><h6>Scan & Pay</h6>{% if payment_instructions.qr_code %}<img src="{{ payment_instructions.qr_code.url }}" alt="Payment QR code" style="max-width:210px;width:100%">{% else %}<p class="text-muted">QR code has not been added by Admin.</p>{% endif %}{% if payment_instructions.upi_id %}<p class="mb-0">UPI: {{ payment_instructions.upi_id }}</p>{% endif %}</div></div>
+        <div class="col-md-6"><div class="border rounded p-3 h-100"><h6>Bank Details</h6><p class="mb-1">{{ payment_instructions.account_name }}</p><p class="mb-1">{{ payment_instructions.bank_name }}</p><p class="mb-1">Account: {{ payment_instructions.account_number }}</p><p class="mb-1">IFSC: {{ payment_instructions.ifsc_code }}</p><p class="mb-0">Branch: {{ payment_instructions.branch }}</p></div></div>
+      </div>
+      <form method="post" enctype="multipart/form-data" action="{% url 'billing:parent_fee_receipt' bill.pk %}" class="mt-4">{% csrf_token %}<div class="mb-3"><label class="form-label">Transaction reference (optional)</label><input name="transaction_reference" class="form-control"></div><div class="mb-3"><label class="form-label">Upload payment receipt</label><input type="file" name="receipt" class="form-control" accept=".jpg,.jpeg,.png,.pdf" required></div><div class="mb-3"><textarea name="parent_note" class="form-control" rows="2" placeholder="Note (optional)"></textarea></div><button class="btn btn-primary">Submit Receipt</button></form>
+      {% endif %}
+    </div></div>
+  {% empty %}<div class="card border-0 shadow-sm"><div class="card-body text-center py-5"><h5>No fee requests yet</h5><p class="text-muted mb-0">Fee requests sent by Admin will appear here.</p></div></div>{% endfor %}
+</div>
+{% endblock %}

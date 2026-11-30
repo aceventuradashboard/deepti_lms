@@ -1,0 +1,132 @@
+/* Divine Daivik Diksha — shared brand system. Loaded after portal styles. */
+:root {
+  --color-primary: #b49416;
+  --color-primary-hover: #96770b;
+  --color-primary-active: #755d08;
+  --color-primary-soft: #fbf5df;
+  --color-primary-border: #e7d58e;
+  --color-bg: #fbf9f1;
+  --color-surface: #fffefa;
+  --color-surface-muted: #f7f1df;
+  --color-border: #e9dfbf;
+  --color-border-strong: #d8c58b;
+  --color-text: #29251d;
+  --color-text-muted: #756d5d;
+  --sidebar-bg: #382b25;
+  --sidebar-text: #f2e8d0;
+  --sidebar-text-active: #fffdf6;
+  --sidebar-item-hover: rgba(212, 180, 67, .13);
+  --sidebar-item-active: rgba(212, 180, 67, .22);
+  --role-accent: #b49416;
+  --role-accent-soft: #fbf5df;
+}
+
+/* Logo is a contained asset, never a background or an oversized inline image. */
+.app-sidebar .sidebar-brand {
+  box-sizing: border-box !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 12px !important;
+  min-height: 94px !important;
+  height: 94px !important;
+  padding: 12px 16px !important;
+  overflow: hidden !important;
+  border-bottom: 1px solid rgba(231,213,142,.22) !important;
+  background: #382b25 !important;
+}
+.app-sidebar .sidebar-brand-logo {
+  display: block !important;
+  width: 66px !important;
+  min-width: 66px !important;
+  height: 66px !important;
+  max-width: 66px !important;
+  max-height: 66px !important;
+  object-fit: contain !important;
+  object-position: center !important;
+  flex: 0 0 66px !important;
+  border-radius: 50% !important;
+  background: #fff !important;
+}
+.app-sidebar .sidebar-brand-name {
+  display: block !important;
+  max-width: 145px !important;
+  color: #f5e8bd !important;
+  font-size: 14px !important;
+  font-weight: 700 !important;
+  line-height: 1.3 !important;
+  white-space: normal !important;
+}
+.app-sidebar { background: #382b25 !important; }
+.app-sidebar .sidebar-link[aria-current="page"],
+.app-sidebar .sidebar-link.is-active { background: rgba(212,180,67,.22) !important; color: #fff !important; }
+.app-sidebar .sidebar-link:hover { background: rgba(212,180,67,.12) !important; }
+.sidebar-section-label { color: #c9b98d !important; }
+.sidebar-footer { color: #c9b98d !important; }
+
+/* Login: separate, balanced brand panel; no text over the logo. */
+.auth-aside {
+  box-sizing: border-box !important;
+  align-items: flex-start !important;
+  justify-content: space-between !important;
+  gap: 28px !important;
+  padding: clamp(28px, 4vw, 56px) !important;
+  background: linear-gradient(145deg, #3b2a25 0%, #62402c 58%, #8b6a22 100%) !important;
+}
+.auth-brand-lockup {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: flex-start !important;
+  gap: 12px !important;
+  width: 100% !important;
+  color: #fff8e7 !important;
+}
+.auth-brand-logo {
+  display: block !important;
+  width: clamp(170px, 20vw, 250px) !important;
+  height: clamp(170px, 20vw, 250px) !important;
+  max-width: 100% !important;
+  max-height: 250px !important;
+  object-fit: contain !important;
+  object-position: center !important;
+  border-radius: 50% !important;
+  background: #fff !important;
+  box-shadow: 0 10px 30px rgba(0,0,0,.16) !important;
+}
+.auth-brand-name { color: #fff8e7 !important; font-size: clamp(20px, 2vw, 28px) !important; font-weight: 750 !important; line-height: 1.2 !important; }
+.auth-brand-tagline { color: #ead9a6 !important; font-size: 13px !important; letter-spacing: .08em !important; text-transform: uppercase !important; }
+.auth-aside-title { color: #fff8e7 !important; font-size: clamp(22px, 2.2vw, 30px) !important; line-height: 1.25 !important; }
+.auth-aside-text { color: #f0e5d1 !important; }
+.auth-main { background: #fbf9f1 !important; }
+.auth-card .h3 { color: #382b25 !important; }
+.auth-card .app-card { border: 1px solid #e9dfbf !important; box-shadow: 0 12px 32px rgba(56,43,37,.07) !important; }
+.auth-brand-lockup-mobile { align-items: center !important; text-align: center !important; }
+.auth-brand-lockup-mobile .auth-brand-logo { width: 100px !important; height: 100px !important; }
+.auth-brand-lockup-mobile .auth-brand-name { color: #382b25 !important; font-size: 19px !important; }
+
+/* Shared components and all three role portals use the same warm palette. */
+body.role-admin, body.role-teacher, body.role-parent {
+  --role-accent: #b49416 !important;
+  --role-accent-soft: #fbf5df !important;
+  background: #fbf9f1 !important;
+  color: #29251d !important;
+}
+body.role-admin .app-content,
+body.role-teacher .app-content,
+body.role-parent .app-content { background: #fbf9f1 !important; }
+body.role-admin .app-sidebar,
+body.role-teacher .app-sidebar,
+body.role-parent .app-sidebar { background: #382b25 !important; }
+body.role-parent { --parent-primary: #a98508; --parent-primary-dark: #806407; --parent-primary-soft: #fbf5df; --parent-primary-light: #f3e8bf; --parent-background: #fbf9f1; }
+body.role-parent .parent-welcome-panel { background: linear-gradient(120deg, #60402c 0%, #a98508 100%) !important; }
+.btn-primary {
+  --bs-btn-bg: #a98508 !important; --bs-btn-border-color: #a98508 !important;
+  --bs-btn-hover-bg: #896d08 !important; --bs-btn-hover-border-color: #896d08 !important;
+  --bs-btn-active-bg: #755d08 !important; --bs-btn-active-border-color: #755d08 !important;
+}
+.btn-outline-primary { --bs-btn-color: #896d08; --bs-btn-border-color: #b49416; --bs-btn-hover-bg: #a98508; --bs-btn-hover-border-color: #a98508; }
+.form-control:focus, .form-select:focus { border-color: #b49416 !important; box-shadow: 0 0 0 .2rem rgba(180,148,22,.18) !important; }
+a { --bs-link-color: #765d18; --bs-link-hover-color: #682640; }
+@media (max-width: 991.98px) {
+  .auth-aside { display: none !important; }
+  .auth-brand-lockup-mobile { display: flex !important; }
+}

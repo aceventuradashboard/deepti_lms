@@ -1,0 +1,26 @@
+{% extends "parent_base.html" %}
+{% block title %}Privacy & Consent{% endblock %}
+{% block page_title %}Privacy & Parental Consent{% endblock %}
+{% block page_subtitle %}<p class="page-subtitle">Review how student information is handled in Divine Daivik Diksha.</p>{% endblock %}
+{% block content %}
+<div class="container py-3" style="max-width:850px">
+  {% if messages %}{% for message in messages %}<div class="alert alert-{{ message.tags }}">{{ message }}</div>{% endfor %}{% endif %}
+  <div class="card border-0 shadow-sm"><div class="card-body p-4 p-md-5">
+    <h3>Student privacy notice</h3><p class="text-muted">Notice version {{ privacy_notice_version }}</p>
+    <p>Divine Daivik Diksha processes student and parent information to administer educational services. Depending on the services used, this may include profile and contact details, course enrolment, attendance, learning progress, class participation, communications, fee statements and payment records.</p>
+    <h5>Why information is used</h5><ul><li>To create and manage student and parent accounts.</li><li>To provide classes, timetable, attendance and learning support.</li><li>To communicate educational and administrative updates.</li><li>To maintain fee statements and payment records.</li><li>To protect the safety and security of the learning environment.</li></ul>
+    <p>Information is intended to be accessed only by authorised personnel and service providers where needed to operate the service. Please refer to the institution's full privacy policy for retention, contact and grievance details. This in-app summary is not a substitute for the complete legal notice.</p>
+    <hr><h5>Student: {{ student }}</h5>
+    <form method="post">{% csrf_token %}
+      <div class="mb-3"><label class="form-label">Your relationship to the student</label><select class="form-select" name="guardian_relationship" required><option value="">Select relationship</option><option>Parent</option><option>Legal guardian</option></select></div>
+      <div class="form-check mb-3"><input class="form-check-input" type="checkbox" name="consent_granted" value="yes" id="requiredConsent" required><label class="form-check-label" for="requiredConsent">I confirm that I am the student's parent or lawful guardian and acknowledge the privacy notice and the processing described above for the provision and administration of educational services, where consent is the applicable legal basis.</label></div>
+      <h6>Optional choices</h6>
+      <div class="form-check mb-2"><input class="form-check-input" type="checkbox" name="class_recording_consent" id="recording"><label class="form-check-label" for="recording">I separately agree to class recording where this feature is used.</label></div>
+      <div class="form-check mb-2"><input class="form-check-input" type="checkbox" name="promotional_media_consent" id="promo"><label class="form-check-label" for="promo">I separately agree to use of the student's photographs/videos for promotional purposes.</label></div>
+      <div class="form-check mb-4"><input class="form-check-input" type="checkbox" name="third_party_optional_consent" id="thirdparty"><label class="form-check-label" for="thirdparty">I separately agree to optional third-party services described in the full privacy notice.</label></div>
+      <button class="btn btn-primary" type="submit">Submit consent</button>
+    </form>
+    <p class="small text-muted mt-3 mb-0">Optional choices are separate from the main acknowledgement. Consent records include the notice version and submission timestamp. Contact the institution to request withdrawal or exercise applicable data rights.</p>
+  </div></div>
+</div>
+{% endblock %}
