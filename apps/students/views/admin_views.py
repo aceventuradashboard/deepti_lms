@@ -28,6 +28,8 @@ from apps.billing.models import (
     AdvanceLedger,
     LedgerEntryType,
     LedgerSource,
+    FeeStatementStatus,
+    FeePaymentStatus,
 )
 
 
@@ -42,7 +44,29 @@ def save_academic_mappings(formset, user):
     formset.save(commit=False)
 
     for obj in formset.deleted_objects:
-        obj.delete()
+        # Keep academic and attendance history. If sessions exist, archive the
+        # mapping instead of cascading a destructive delete.
+        has_sessions = ClassSession.objects.filter(
+            timetable_slot__timetable__academic_mapping=obj
+        ).exists()
+        if has_sessions:
+            obj.is_active = False
+            obj.save(update_fields=["is_active", "updated_at"])
+            Timetable.objects.filter(academic_mapping=obj).update(
+                is_active=False, updated_at=timezone.now()
+            )
+            ClassSession.objects.filter(
+                timetable_slot__timetable__academic_mapping=obj,
+                status=ClassSessionStatus.SCHEDULED,
+                scheduled_date__gte=timezone.localdate(),
+            ).update(
+                status=ClassSessionStatus.CANCELLED,
+                cancellation_reason="Course assignment archived by administrator.",
+                cancelled_at=timezone.now(),
+                updated_at=timezone.now(),
+            )
+        else:
+            obj.delete()
 
     for form in formset.forms:
 
@@ -144,12 +168,10 @@ def save_academic_mappings(formset, user):
 
 def save_timetable_for_mapping(mapping, data):
     """
-    Save the selected date range and create individual class sessions.
-
-    Does not use the recurring session generator.
-    Each ClassSession stores its own date and timing.
+    Add, edit or reschedule individual class sessions without overwriting
+    historical records. Existing completed/cancelled sessions are immutable.
+    Omitted sessions are never silently cancelled.
     """
-
     valid_from = data.get("valid_from")
     valid_until = data.get("valid_until")
     sessions_data = data.get("sessions_data") or []
@@ -158,184 +180,146 @@ def save_timetable_for_mapping(mapping, data):
         academic_mapping=mapping
     ).first()
 
-    # No schedule supplied: deactivate the existing timetable.
     if not valid_from and not valid_until and not sessions_data:
-
+        # Do not deactivate an existing timetable just because the admin has
+        # not edited its date fields in this form submission.
         if existing_timetable:
-            existing_timetable.is_active = False
-            existing_timetable.save(
-                update_fields=["is_active", "updated_at"]
-            )
-
-            existing_timetable.weekly_slots.update(
-                is_active=False
-            )
-
-            ClassSession.objects.filter(
-                timetable_slot__timetable=existing_timetable,
-                status=ClassSessionStatus.SCHEDULED,
-                scheduled_date__gte=timezone.localdate(),
-            ).update(
-                status=ClassSessionStatus.CANCELLED,
-                cancellation_reason=(
-                    "Timetable deactivated by administrator."
-                ),
-                cancelled_at=timezone.now(),
-                updated_at=timezone.now(),
-            )
-
+            return
         return
 
     if not valid_from or not valid_until:
-        raise ValueError(
-            "Both schedule start and end dates are required."
-        )
-
+        raise ValueError("Both schedule start and end dates are required.")
     if valid_until < valid_from:
-        raise ValueError(
-            "Schedule end date cannot be before start date."
-        )
-
+        raise ValueError("Schedule end date cannot be before start date.")
     if not sessions_data:
-        raise ValueError(
-            "At least one class date must be selected."
-        )
+        raise ValueError("At least one class date must be selected.")
 
-    timetable, created = Timetable.objects.update_or_create(
+    timetable, _ = Timetable.objects.update_or_create(
         academic_mapping=mapping,
         defaults={
             "timezone": "Asia/Kolkata",
             "valid_from": valid_from,
             "valid_until": valid_until,
             "is_active": True,
-        }
+        },
     )
 
-    selected_dates = set()
-    selected_sessions = []
+    parsed_sessions = []
+    seen_dates = set()
+    for index, item in enumerate(sessions_data, start=1):
+        if not isinstance(item, dict):
+            raise ValueError(f"Session {index}: invalid schedule data.")
+        try:
+            session_date = datetime.strptime(item["date"], "%Y-%m-%d").date()
+            start_time = datetime.strptime(item["start_time"], "%H:%M").time()
+            end_time = datetime.strptime(item["end_time"], "%H:%M").time()
+        except (KeyError, TypeError, ValueError):
+            raise ValueError(f"Session {index}: enter a valid date and time.")
+        existing_session = None
+        if item.get("id"):
+            try:
+                existing_session = ClassSession.objects.get(
+                    pk=item["id"],
+                    timetable_slot__timetable=timetable,
+                )
+            except ClassSession.DoesNotExist:
+                raise ValueError("A selected class session no longer exists. Refresh and try again.")
 
-    for item in sessions_data:
-
-        session_date = datetime.strptime(
-            item["date"],
-            "%Y-%m-%d"
-        ).date()
-
-        start_time = datetime.strptime(
-            item["start_time"],
-            "%H:%M"
-        ).time()
-
-        end_time = datetime.strptime(
-            item["end_time"],
-            "%H:%M"
-        ).time()
-
-        if session_date < valid_from or session_date > valid_until:
-            raise ValueError(
-                f"Class date {session_date} is outside the timetable range."
-            )
-
+        is_locked_history = bool(
+            existing_session and existing_session.status != ClassSessionStatus.SCHEDULED
+        )
+        date_is_unchanged = bool(
+            existing_session and existing_session.scheduled_date == session_date
+        )
+        if not is_locked_history and not date_is_unchanged:
+            if session_date < valid_from or session_date > valid_until:
+                raise ValueError(f"Class date {session_date} is outside the timetable range.")
         if end_time <= start_time:
-            raise ValueError(
-                f"End time must be later than start time on {session_date}."
-            )
-
-        if session_date in selected_dates:
-            raise ValueError(
-                f"Duplicate class date selected: {session_date}."
-            )
-
-        selected_dates.add(session_date)
-
-        selected_sessions.append({
+            raise ValueError(f"End time must be later than start time on {session_date}.")
+        if session_date in seen_dates:
+            raise ValueError(f"Duplicate class date selected: {session_date}.")
+        seen_dates.add(session_date)
+        parsed_sessions.append({
+            "id": item.get("id"),
             "date": session_date,
             "start_time": start_time,
             "end_time": end_time,
         })
 
-    # Cancel future scheduled sessions removed from the selected schedule.
-    ClassSession.objects.filter(
-        timetable_slot__timetable=timetable,
-        status=ClassSessionStatus.SCHEDULED,
-        scheduled_date__gte=timezone.localdate(),
-    ).exclude(
-        scheduled_date__in=selected_dates
-    ).update(
-        status=ClassSessionStatus.CANCELLED,
-        cancellation_reason=(
-            "Session removed from the administrator's schedule."
-        ),
-        cancelled_at=timezone.now(),
-        updated_at=timezone.now(),
-    )
-
     slots_by_weekday = {}
-
-    for item in selected_sessions:
-
+    for item in parsed_sessions:
         session_date = item["date"]
         weekday = session_date.weekday()
-
-        if weekday not in slots_by_weekday:
-
-            slot, slot_created = TimetableSlot.objects.get_or_create(
+        slot = slots_by_weekday.get(weekday)
+        if slot is None:
+            slot, _ = TimetableSlot.objects.get_or_create(
                 timetable=timetable,
                 day_of_week=weekday,
                 defaults={
                     "start_time": item["start_time"],
                     "end_time": item["end_time"],
                     "is_active": True,
-                }
+                },
             )
-
             if not slot.is_active:
                 slot.is_active = True
-                slot.save(
-                    update_fields=["is_active", "updated_at"]
-                )
-
+                slot.save(update_fields=["is_active", "updated_at"])
             slots_by_weekday[weekday] = slot
 
-        slot = slots_by_weekday[weekday]
-
-        duration = datetime.combine(
-            session_date,
-            item["end_time"]
-        ) - datetime.combine(
-            session_date,
-            item["start_time"]
+        duration = datetime.combine(session_date, item["end_time"]) - datetime.combine(
+            session_date, item["start_time"]
         )
-
         duration_minutes = int(duration.total_seconds() // 60)
 
-        session, session_created = ClassSession.objects.get_or_create(
-            timetable_slot=slot,
-            scheduled_date=session_date,
-            defaults={
-                "start_time": item["start_time"],
-                "end_time": item["end_time"],
-                "duration_minutes": duration_minutes,
-                "status": ClassSessionStatus.SCHEDULED,
-            }
-        )
-
-        # Only update sessions which are still scheduled.
-        if not session_created and (
-            session.status == ClassSessionStatus.SCHEDULED
-        ):
-
+        if item["id"]:
+            try:
+                session = ClassSession.objects.select_for_update().get(
+                    pk=item["id"],
+                    timetable_slot__timetable=timetable,
+                )
+            except ClassSession.DoesNotExist:
+                raise ValueError("A selected class session no longer exists. Refresh and try again.")
+            if session.status != ClassSessionStatus.SCHEDULED:
+                # Completed/cancelled/missed records remain historical and are
+                # never modified by a timetable edit.
+                continue
+            duplicate = ClassSession.objects.filter(
+                timetable_slot__timetable=timetable,
+                scheduled_date=session_date,
+            ).exclude(pk=session.pk).exists()
+            if duplicate:
+                raise ValueError(f"A class already exists for {session_date}. Edit that existing class instead.")
+            session.timetable_slot = slot
+            session.scheduled_date = session_date
             session.start_time = item["start_time"]
             session.end_time = item["end_time"]
             session.duration_minutes = duration_minutes
-
-            session.save(
-                update_fields=[
-                    "start_time",
-                    "end_time",
-                    "duration_minutes",
-                    "updated_at",
-                ]
+            session.save(update_fields=[
+                "timetable_slot", "scheduled_date", "start_time",
+                "end_time", "duration_minutes", "updated_at"
+            ])
+        else:
+            existing = ClassSession.objects.filter(
+                timetable_slot__timetable=timetable,
+                scheduled_date=session_date,
+            ).first()
+            if existing:
+                # Never create a duplicate or overwrite a historical record.
+                if existing.status == ClassSessionStatus.SCHEDULED:
+                    existing.start_time = item["start_time"]
+                    existing.end_time = item["end_time"]
+                    existing.duration_minutes = duration_minutes
+                    existing.save(update_fields=[
+                        "start_time", "end_time", "duration_minutes", "updated_at"
+                    ])
+                continue
+            ClassSession.objects.create(
+                timetable_slot=slot,
+                scheduled_date=session_date,
+                start_time=item["start_time"],
+                end_time=item["end_time"],
+                duration_minutes=duration_minutes,
+                status=ClassSessionStatus.SCHEDULED,
             )
 
 
@@ -649,7 +633,8 @@ class StudentDetailView(AdminRequiredMixin, View):
             .prefetch_related(
                 "timetable__weekly_slots__sessions__attendance",
                 "timetable__weekly_slots__sessions__teacher_remark",
-                "timetable__weekly_slots__sessions__uploaded_notes"
+                "timetable__weekly_slots__sessions__uploaded_notes",
+                "timetable__weekly_slots__sessions__participant_logs"
             )
             .all()
         )
@@ -692,20 +677,45 @@ class StudentDetailView(AdminRequiredMixin, View):
                         session.uploaded_notes.all()
                     )
 
+                    participant_logs = list(
+                        session.participant_logs.all().order_by("joined_at")
+                    )
+                    teacher_logs = [
+                        log for log in participant_logs
+                        if log.participant_role == "TEACHER"
+                    ]
+                    student_logs = [
+                        log for log in participant_logs
+                        if log.participant_role == "STUDENT"
+                    ]
+
+                    def _time_range(logs):
+                        if not logs:
+                            return {"time_in": None, "time_out": None, "intervals": []}
+                        first = logs[0]
+                        last = logs[-1]
+                        return {
+                            "time_in": timezone.localtime(first.joined_at),
+                            "time_out": timezone.localtime(last.left_at) if last.left_at else None,
+                            "intervals": logs,
+                        }
+
                     sessions.append({
                         "session": session,
                         "mapping": mapping,
                         "attendance": attendance,
                         "remark": remark,
                         "notes": notes,
+                        "teacher_timing": _time_range(teacher_logs),
+                        "student_timing": _time_range(student_logs),
                     })
 
+        # Chronological history: oldest session first.
         sessions.sort(
             key=lambda item: (
                 item["session"].scheduled_date,
                 item["session"].start_time
-            ),
-            reverse=True
+            )
         )
 
         completed_count = sum(
@@ -745,8 +755,63 @@ class StudentDetailView(AdminRequiredMixin, View):
             if not item["attendance"]
         )
 
+        # Build course-wise billing summaries from the existing ledger and
+        # billing-cycle/statement records. No parallel billing data is created.
+        from apps.billing.models import BillingCycle, FeeStatement
+        fee_summaries = []
+        total_advance_balance = Decimal("0.00")
+        total_advance_received = Decimal("0.00")
+        total_outstanding = Decimal("0.00")
+        for mapping in mappings:
+            available_advance = AdvanceLedger.get_balance(mapping)
+            ledger_entries = list(mapping.advance_entries.all())
+            advance_received = sum(
+                (entry.amount for entry in ledger_entries if entry.entry_type == "CREDIT"),
+                Decimal("0.00"),
+            )
+            cycles = list(
+                BillingCycle.objects.filter(academic_mapping=mapping)
+                .select_related("statement")
+                .order_by("start_date")
+            )
+            cycle_rows = []
+            mapping_outstanding = Decimal("0.00")
+            for cycle in cycles:
+                statement = getattr(cycle, "statement", None)
+                payment = getattr(statement, "payment", None) if statement else None
+                payment_status = payment.status if payment else "PENDING"
+                if statement and statement.net_payable <= 0:
+                    payment_status = "COVERED_BY_ADVANCE"
+                elif statement and payment_status == FeePaymentStatus.PAID:
+                    payment_status = "PAID"
+                elif statement and payment_status == FeePaymentStatus.RECEIPT_SUBMITTED:
+                    payment_status = "RECEIPT_SUBMITTED"
+                elif statement:
+                    payment_status = "PENDING"
+                if statement and statement.status in (FeeStatementStatus.APPROVED, FeeStatementStatus.NOTIFIED):
+                    if payment_status == "PENDING":
+                        mapping_outstanding += statement.net_payable
+                cycle_rows.append({
+                    "cycle": cycle,
+                    "statement": statement,
+                    "payment": payment,
+                    "payment_status": payment_status,
+                })
+            mapping.available_advance = available_advance
+            mapping.advance_received = advance_received
+            mapping.billing_cycle_rows = cycle_rows
+            mapping.outstanding_amount = mapping_outstanding
+            fee_summaries.append(mapping)
+            total_advance_balance += available_advance
+            total_advance_received += advance_received
+            total_outstanding += mapping_outstanding
+
         context = {
             "student": student,
+            "fee_summaries": fee_summaries,
+            "total_advance_balance": total_advance_balance,
+            "total_advance_received": total_advance_received,
+            "total_outstanding": total_outstanding,
             "mappings": mappings,
             "sessions": sessions,
 

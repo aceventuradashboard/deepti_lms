@@ -290,6 +290,36 @@
 
     </main>
 
+    {% if is_teacher_classroom %}
+    <dialog id="endClassDialog" class="end-class-dialog">
+        <form id="endClassForm" method="dialog">
+            <h2>End this class?</h2>
+            <p>Do you want to end this session and record attendance?</p>
+            <div class="end-class-actions">
+                <button type="button" id="stayInClassButton" class="btn btn-outline-secondary">No, stay in class</button>
+                <button type="button" id="proceedAttendanceButton" class="btn btn-danger">Yes, end class</button>
+            </div>
+            <section id="attendanceConfirmation" hidden>
+                <hr>
+                <h3>Confirm student attendance</h3>
+                <p><strong>{{ student.first_name }} {{ student.last_name }}</strong></p>
+                <label><input type="radio" name="attendance_status" value="PRESENT" required> Present</label>
+                <label><input type="radio" name="attendance_status" value="ABSENT" required> Absent</label>
+                <div class="attendance-times">
+                    <p>Teacher time in: <strong id="teacherTimeIn">Not recorded</strong></p>
+                    <p>Teacher time out: <strong id="teacherTimeOut">Recorded when confirmed</strong></p>
+                    <p>Student time in: <strong id="studentTimeIn">Not recorded</strong></p>
+                    <p>Student time out: <strong id="studentTimeOut">Last connection time</strong></p>
+                </div>
+                <label for="attendanceNotes">Remarks (optional)</label>
+                <textarea id="attendanceNotes" name="notes" rows="2" maxlength="1000"></textarea>
+                <p id="attendanceError" role="alert"></p>
+                <button type="submit" id="confirmEndClassButton" class="btn btn-primary" disabled>Confirm attendance and end class</button>
+            </section>
+        </form>
+    </dialog>
+    {% endif %}
+
     <!-- TOAST -->
     <div
         class="classroom-toast"
@@ -313,7 +343,11 @@
         tokenUrl: "{% url 'meetings:participant_token' session.id %}",
         sessionId: {{ session.id|default:0 }},
         csrfToken: "{{ csrf_token }}",
-        isAdmin: {{ is_admin_classroom|yesno:"true,false" }}
+        isAdmin: {{ is_admin_classroom|yesno:"true,false" }},
+        isTeacher: {{ is_teacher_classroom|yesno:"true,false" }},
+        participantSummaryUrl: "{% url 'meetings:participant_summary' session.id %}",
+        presenceUrl: "{% url 'meetings:participant_presence' session.id %}",
+        completeUrl: "{% url 'attendance:complete_class' session.id %}"
     };
 </script>
 

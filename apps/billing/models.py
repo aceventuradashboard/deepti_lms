@@ -1,5 +1,6 @@
 
 from decimal import Decimal
+import uuid
 
 from django.conf import settings
 from django.core.exceptions import ValidationError
@@ -12,13 +13,13 @@ class BillingCycleStatus(models.TextChoices):
     OPEN = "OPEN", "Open"
     GENERATED = "GENERATED", "Generated"
     APPROVED = "APPROVED", "Approved"
-    NOTIFIED = "NOTIFIED", "Sent to Parent"
+    NOTIFIED = "NOTIFIED", "Parent Notified"
 
 
 class FeeStatementStatus(models.TextChoices):
     DRAFT = "DRAFT", "Draft"
     APPROVED = "APPROVED", "Approved"
-    NOTIFIED = "NOTIFIED", "Sent to Parent"
+    NOTIFIED = "NOTIFIED", "Parent Notified"
 
 
 class FeeLineType(models.TextChoices):
@@ -433,7 +434,7 @@ class FeePayment(models.Model):
     statement = models.OneToOneField(
         FeeStatement, on_delete=models.CASCADE, related_name="payment"
     )
-    receipt = models.FileField(upload_to="fee_receipts/%Y/%m/")
+    receipt = models.FileField(upload_to="fee_receipts/%Y/%m/", blank=True)
     transaction_reference = models.CharField(max_length=120, blank=True)
     parent_note = models.TextField(blank=True)
     status = models.CharField(
@@ -454,6 +455,113 @@ class FeePayment(models.Model):
 
     def __str__(self):
         return f"Payment receipt for {self.statement}"
+
+
+class PaymentTransactionStatus(models.TextChoices):
+    INITIATED = "INITIATED", "Initiated"
+    PENDING = "PENDING", "Pending"
+    COMPLETED = "COMPLETED", "Completed"
+    FAILED = "FAILED", "Failed"
+    EXPIRED = "EXPIRED", "Expired"
+
+
+class PaymentTransaction(models.Model):
+    """One PhonePe checkout attempt for one monthly fee statement."""
+
+    statement = models.ForeignKey(
+        FeeStatement, on_delete=models.PROTECT, related_name="gateway_transactions"
+    )
+    merchant_order_id = models.CharField(max_length=64, unique=True, db_index=True)
+    phonepe_order_id = models.CharField(max_length=80, blank=True)
+    transaction_id = models.CharField(max_length=100, blank=True, db_index=True)
+    amount = models.DecimalField(max_digits=12, decimal_places=2)
+    amount_paise = models.PositiveBigIntegerField()
+    status = models.CharField(
+        max_length=16, choices=PaymentTransactionStatus.choices,
+        default=PaymentTransactionStatus.INITIATED, db_index=True,
+    )
+    payment_mode = models.CharField(max_length=40, blank=True)
+    redirect_url = models.URLField(max_length=1000, blank=True)
+    gateway_response = models.JSONField(default=dict, blank=True)
+    status_response = models.JSONField(default=dict, blank=True)
+    initiated_at = models.DateTimeField(auto_now_add=True)
+    completed_at = models.DateTimeField(null=True, blank=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = "billing_payment_transactions"
+        ordering = ["-initiated_at"]
+
+    def __str__(self):
+        return f"{self.merchant_order_id} - {self.get_status_display()}"
+
+
+class FeeReceipt(models.Model):
+    """Receipt header: one generated receipt for each successful gateway order."""
+
+    receipt_number = models.CharField(max_length=32, unique=True, blank=True)
+    payment_transaction = models.OneToOneField(
+        PaymentTransaction, on_delete=models.PROTECT, related_name="receipt"
+    )
+    student = models.ForeignKey(
+        "students.Student", on_delete=models.PROTECT, related_name="fee_receipts"
+    )
+    parent = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="fee_receipts"
+    )
+    payment_date = models.DateTimeField(default=timezone.now)
+    total_amount = models.DecimalField(max_digits=12, decimal_places=2)
+    payment_mode = models.CharField(max_length=40, default="PhonePe")
+    transaction_reference = models.CharField(max_length=100, blank=True)
+    academic_year = models.CharField(max_length=20, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = "billing_fee_receipts"
+        ordering = ["-payment_date"]
+
+    def save(self, *args, **kwargs):
+        creating = self.pk is None
+        if creating and not self.receipt_number:
+            # Keep the temporary value within receipt_number's 32-character limit.
+            self.receipt_number = f"TMP-{uuid.uuid4().hex[:20]}"
+        super().save(*args, **kwargs)
+        if creating and self.receipt_number.startswith("TMP-"):
+            year = timezone.localtime(self.payment_date).year
+            self.receipt_number = f"LMS-{year}-{self.pk:06d}"
+            type(self).objects.filter(pk=self.pk).update(receipt_number=self.receipt_number)
+
+    def __str__(self):
+        return self.receipt_number or f"Receipt #{self.pk or 'new'}"
+
+
+class FeeReceiptDetail(models.Model):
+    """Receipt line item linked to the monthly statement being settled."""
+
+    receipt = models.ForeignKey(
+        FeeReceipt, on_delete=models.CASCADE, related_name="details"
+    )
+    statement = models.ForeignKey(
+        FeeStatement, on_delete=models.PROTECT, related_name="receipt_details"
+    )
+    billing_period_start = models.DateField()
+    billing_period_end = models.DateField()
+    gross_amount = models.DecimalField(max_digits=12, decimal_places=2)
+    advance_applied = models.DecimalField(max_digits=12, decimal_places=2)
+    amount_paid = models.DecimalField(max_digits=12, decimal_places=2)
+    description = models.CharField(max_length=255, blank=True)
+
+    class Meta:
+        db_table = "billing_fee_receipt_details"
+        ordering = ["billing_period_start", "pk"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["receipt", "statement"], name="unique_receipt_statement_detail"
+            )
+        ]
+
+    def __str__(self):
+        return f"{self.receipt.receipt_number} - {self.billing_period_start:%b %Y}"
 
 
 class PaymentInstructions(models.Model):

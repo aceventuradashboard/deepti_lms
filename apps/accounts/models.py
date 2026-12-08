@@ -101,7 +101,7 @@ class ParentConsent(models.Model):
     class Meta:
         db_table = "parent_consents"
         ordering = ["-created_at"]
-        indexes = [models.Index(fields=["parent", "student", "privacy_notice_version"])]
+        indexes = [models.Index(fields=["parent", "student", "privacy_notice_version"], name="parent_cons_parent__idx")]
 
     def __str__(self):
         return f"Consent: {self.parent} / {self.student} / {self.privacy_notice_version}"

@@ -1,8 +1,8 @@
 
 {% extends "admin_base.html" %}
 
-{% block title %}Student Management{% endblock %}
-{% block page_title %}Student Management{% endblock %}
+{% block title %}Student Management & Profiles{% endblock %}
+{% block page_title %}Student Management & Profiles{% endblock %}
 
 {% block page_subtitle %}
 <p class="page-subtitle">
@@ -19,6 +19,9 @@
 {% endblock %}
 
 {% block content %}
+<style>
+.student-row-clickable { cursor:pointer; }
+</style>
 
 <!-- Statistics -->
 
@@ -174,7 +177,7 @@
 
                     {% for student in students %}
 
-                    <tr>
+                    <tr data-student-url="{% url 'students:student_detail' student.pk %}" class="student-row-clickable" tabindex="0">
 
                         <td>
                             <span class="fw-semibold">
@@ -353,5 +356,24 @@
     </div>
 
 </div>
+
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    document.querySelectorAll("tr.student-row-clickable").forEach(function (row) {
+        function openProfile() { window.location.href = row.dataset.studentUrl; }
+        row.addEventListener("click", function (event) {
+            if (event.target.closest("a, button, input, select, form, label")) return;
+            openProfile();
+        });
+        row.addEventListener("keydown", function (event) {
+            if (event.key === "Enter" || event.key === " ") {
+                event.preventDefault();
+                openProfile();
+            }
+        });
+    });
+});
+</script>
 
 {% endblock %}

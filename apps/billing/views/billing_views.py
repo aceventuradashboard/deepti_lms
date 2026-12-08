@@ -5,11 +5,16 @@ from django.contrib import messages
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
 from django.shortcuts import get_object_or_404, redirect, render
-from django.http import FileResponse, Http404
-from django.utils.dateparse import parse_date
+from django.http import FileResponse, Http404, JsonResponse, HttpResponseBadRequest
+from django.utils.dateparse import parse_date, parse_time
 from django.utils import timezone
 from django.views.decorators.http import require_POST
+from django.views.decorators.csrf import csrf_exempt
+from django.urls import reverse
+from urllib.parse import urlencode
+import json
 from django.contrib.auth.decorators import login_required
+from django.db.models import Q
 
 from apps.accounts.permissions import role_required
 from apps.billing.models import (
@@ -21,10 +26,15 @@ from apps.billing.models import (
     FeePayment,
     FeePaymentStatus,
     PaymentInstructions,
+    AdvanceLedger,
+    PaymentTransaction,
+    PaymentTransactionStatus,
+    FeeReceipt,
 )
 from apps.billing.services import (
     generate_fee_statement,
     approve_fee_statement,
+    available_advance,
 )
 from apps.students.models import StudentSubjectTeacher
 
@@ -50,7 +60,7 @@ def billing_cycle_list(request):
             "academic_mapping__subject",
             "academic_mapping__teacher__user",
         )
-        .order_by("-start_date", "-created_at")
+        .order_by("start_date", "created_at")
     )
     search = request.GET.get("q", "").strip()
     status_filter = request.GET.get("status", "")
@@ -65,10 +75,14 @@ def billing_cycle_list(request):
         cycles = cycles.filter(statement__payment__status=FeePaymentStatus.PAID)
     elif status_filter == "RECEIPT_SUBMITTED":
         cycles = cycles.filter(statement__payment__status=FeePaymentStatus.RECEIPT_SUBMITTED)
+    elif status_filter == "COVERED_BY_ADVANCE":
+        cycles = cycles.filter(statement__net_payable__lte=0)
     elif status_filter == "PENDING":
-        cycles = cycles.filter(statement__status=FeeStatementStatus.APPROVED).exclude(
-            statement__payment__status=FeePaymentStatus.PAID
-        ).exclude(statement__payment__status=FeePaymentStatus.RECEIPT_SUBMITTED)
+        cycles = cycles.filter(
+            statement__status__in=(FeeStatementStatus.APPROVED, FeeStatementStatus.NOTIFIED)
+        ).exclude(statement__payment__status=FeePaymentStatus.PAID).exclude(
+            statement__payment__status=FeePaymentStatus.RECEIPT_SUBMITTED
+        )
 
     mappings = (
         StudentSubjectTeacher.objects.filter(is_active=True)
@@ -87,9 +101,21 @@ def billing_cycle_list(request):
             continue
         if status_filter == "RECEIPT_SUBMITTED" and payment_status != FeePaymentStatus.RECEIPT_SUBMITTED:
             continue
-        if status_filter == "PENDING" and (not latest_statement or latest_statement.status != FeeStatementStatus.NOTIFIED or payment_status in (FeePaymentStatus.PAID, FeePaymentStatus.RECEIPT_SUBMITTED)):
+        if status_filter == "COVERED_BY_ADVANCE" and (
+            not latest_statement or latest_statement.net_payable > 0
+        ):
             continue
-        report_rows.append({"mapping": mapping, "cycle": latest_cycle})
+        if status_filter == "PENDING" and (
+            not latest_statement
+            or latest_statement.status not in (FeeStatementStatus.APPROVED, FeeStatementStatus.NOTIFIED)
+            or payment_status in (FeePaymentStatus.PAID, FeePaymentStatus.RECEIPT_SUBMITTED)
+        ):
+            continue
+        report_rows.append({
+            "mapping": mapping,
+            "cycle": latest_cycle,
+            "advance_balance": AdvanceLedger.get_balance(mapping),
+        })
 
     context = {
         "cycles": cycles,
@@ -98,6 +124,16 @@ def billing_cycle_list(request):
         "search": search,
         "status_filter": status_filter,
         "instructions": instructions,
+        "paid_count": sum(
+            1 for row in report_rows
+            if getattr(getattr(row.get("cycle"), "statement", None), "payment", None)
+            and row["cycle"].statement.payment.status == FeePaymentStatus.PAID
+        ),
+        "receipt_count": sum(
+            1 for row in report_rows
+            if getattr(getattr(row.get("cycle"), "statement", None), "payment", None)
+            and row["cycle"].statement.payment.status == FeePaymentStatus.RECEIPT_SUBMITTED
+        ),
     }
 
     return render(
@@ -117,15 +153,35 @@ def mapping_fee_form(request, mapping_pk):
         request.POST = request.POST.copy()
         request.POST["academic_mapping"] = str(mapping.pk)
         return create_billing_cycle(request)
-    return render(request, "admin_portal/billing/mapping_fee_form.html", {"mapping": mapping})
+    cycles = mapping.billing_cycles.select_related("statement").order_by("start_date")
+    return render(request, "admin_portal/billing/mapping_fee_form.html", {
+        "mapping": mapping,
+        "cycles": cycles,
+        "advance_balance": AdvanceLedger.get_balance(mapping),
+    })
 
 
 @role_required("ADMIN")
 @require_POST
 def create_billing_cycle(request):
     mapping_id = request.POST.get("academic_mapping")
+    month_value = request.POST.get("month", "").strip()
     start_date = parse_date(request.POST.get("start_date", ""))
     end_date = parse_date(request.POST.get("end_date", ""))
+
+    if month_value:
+        try:
+            from datetime import date, timedelta
+            month_start = date.fromisoformat(f"{month_value}-01")
+            if month_start.month == 12:
+                next_month = month_start.replace(year=month_start.year + 1, month=1)
+            else:
+                next_month = month_start.replace(month=month_start.month + 1)
+            start_date = month_start
+            end_date = next_month - timedelta(days=1)
+        except ValueError:
+            start_date = None
+            end_date = None
     notification_date_value = request.POST.get("notification_date")
     notification_date = (
         parse_date(notification_date_value)
@@ -133,8 +189,10 @@ def create_billing_cycle(request):
         else None
     )
     notification_time_value = request.POST.get("notification_time") or None
-    from django.utils.dateparse import parse_time
     notification_time = parse_time(notification_time_value) if notification_time_value else None
+    if notification_time_value and notification_time is None:
+        messages.error(request, "Select a valid sharing time.")
+        return redirect("billing:cycle_list")
 
     mapping = get_object_or_404(
         StudentSubjectTeacher,
@@ -144,21 +202,25 @@ def create_billing_cycle(request):
 
     if not start_date or not end_date:
         messages.error(request, "Please select valid cycle dates.")
-        return redirect("billing:cycle_list")
+        return redirect("billing:mapping_fee_form", mapping_pk=mapping.pk)
 
     if end_date < start_date:
         messages.error(
             request,
             "Cycle end date cannot be before the start date.",
         )
-        return redirect("billing:cycle_list")
+        return redirect("billing:mapping_fee_form", mapping_pk=mapping.pk)
 
-    if notification_date and notification_date < end_date:
+    if not notification_date:
+        messages.error(request, "Select the date when the parent should receive this statement.")
+        return redirect("billing:mapping_fee_form", mapping_pk=mapping.pk)
+
+    if notification_date < end_date:
         messages.error(
             request,
             "Notification date cannot be before the cycle ends.",
         )
-        return redirect("billing:cycle_list")
+        return redirect("billing:mapping_fee_form", mapping_pk=mapping.pk)
 
     try:
         with transaction.atomic():
@@ -219,41 +281,58 @@ def billing_cycle_detail(request, pk):
             return redirect("billing:cycle_detail", pk=cycle.pk)
 
         try:
-            # Admin may adjust the generated statement amounts for this
-            # billing period only. The source attendance/cancellation records
-            # and the snapshotted session lines are never modified here.
             gross = Decimal(request.POST.get("gross_amount", str(statement.gross_amount)) or "0")
-            cancellation = Decimal(request.POST.get("cancellation_deduction", str(statement.cancellation_deduction)) or "0")
-            advance = Decimal(request.POST.get("advance_paid_offline", "0") or "0")
-            if min(gross, cancellation, advance) < 0 or cancellation > gross or advance > gross - cancellation:
-                raise ValueError
+            payable = Decimal(request.POST.get("net_payable", str(statement.net_payable)) or "0")
+            if gross < 0 or payable < 0:
+                raise ValueError("Compensation and payable amounts cannot be negative.")
+
+            notification_date = parse_date(request.POST.get("notification_date", ""))
+            notification_time = parse_time(request.POST.get("notification_time", "")) if request.POST.get("notification_time") else None
+            if not notification_date:
+                raise ValueError("Select the date when the parent should receive this statement.")
+            if notification_date < cycle.end_date:
+                raise ValueError("The sharing date cannot be before the billing period ends.")
 
             statement.gross_amount = gross
-            statement.cancellation_deduction = cancellation
+            statement.cancellation_deduction = Decimal("0.00")
+            advance = Decimal(request.POST.get("advance_applied", str(statement.advance_applied)) or "0")
+            if advance < 0 or advance > gross:
+                raise ValueError("Applied advance must be between zero and the compensation amount.")
+            current_available_advance = available_advance(
+                mapping, exclude_statement_id=statement.pk
+            )
+            if advance > current_available_advance:
+                raise ValueError(
+                    f"Applied advance cannot exceed the available balance of ₹{current_available_advance}."
+                )
             statement.advance_applied = advance
-            statement.net_payable = gross - cancellation - advance
-            statement.admin_remarks = request.POST.get(
-                "admin_remarks", ""
-            ).strip()
+            statement.net_payable = payable
+            statement.admin_remarks = request.POST.get("admin_remarks", "").strip()
             statement.full_clean()
             statement.save()
 
-            messages.success(request, "Draft statement updated.")
+            cycle.notification_date = notification_date
+            cycle.notification_time = notification_time
+            cycle.parent_message = request.POST.get("parent_message", "").strip()
+            cycle.full_clean()
+            cycle.save(update_fields=[
+                "notification_date", "notification_time",
+                "parent_message", "updated_at",
+            ])
+            messages.success(request, "Monthly fee statement updated.")
 
-        except (InvalidOperation, ValueError):
-            messages.error(
-                request,
-                "Enter a valid offline advance. It cannot exceed the fee calculated from attendance after cancellation deductions.",
-            )
+        except (InvalidOperation, ValueError) as exc:
+            messages.error(request, str(exc) or "Enter valid fee amounts and sharing date.")
         except ValidationError as exc:
             messages.error(request, "; ".join(exc.messages))
 
         return redirect("billing:cycle_detail", pk=cycle.pk)
 
     session_items = (
-        statement.session_items.select_related(
+        statement.session_items.filter(
+            line_type=FeeLineType.CHARGE
+        ).select_related(
             "session",
-            "session__cancelled_by",
         ).order_by(
             "session__scheduled_date",
             "session__start_time",
@@ -262,9 +341,33 @@ def billing_cycle_detail(request, pk):
         else []
     )
 
+    now = timezone.localtime()
+    is_due_to_parent = bool(
+        statement
+        and (
+            statement.status == FeeStatementStatus.NOTIFIED
+            or (
+                statement.status == FeeStatementStatus.APPROVED
+                and cycle.notification_date
+                and (
+                    cycle.notification_date < now.date()
+                    or (
+                        cycle.notification_date == now.date()
+                        and (
+                            cycle.notification_time is None
+                            or cycle.notification_time <= now.time()
+                        )
+                    )
+                )
+            )
+        )
+    )
+
     context = {
         "cycle": cycle,
+        "is_due_to_parent": is_due_to_parent,
         "payment": getattr(statement, "payment", None) if statement else None,
+        "gateway_transactions": statement.gateway_transactions.select_related("receipt").all() if statement else [],
         "statement": statement,
         "session_items": session_items,
         "can_edit": (
@@ -287,23 +390,12 @@ def billing_cycle_detail(request, pk):
             and cycle.status == BillingCycleStatus.GENERATED
         ),
         "charge_count": (
-            statement.session_items.filter(
-                line_type=FeeLineType.CHARGE
-            ).count()
+            statement.session_items.filter(line_type=FeeLineType.CHARGE).count()
             if statement else 0
         ),
-        "cancellation_count": (
-            statement.session_items.filter(
-                line_type=FeeLineType.TEACHER_CANCELLATION
-            ).count()
-            if statement else 0
-        ),
-        "not_charged_count": (
-            statement.session_items.filter(
-                line_type=FeeLineType.NOT_CHARGED
-            ).count()
-            if statement else 0
-        ),
+        "available_advance": AdvanceLedger.get_balance(mapping),
+        "enrollment_advance": mapping.enrollment_advance_amount,
+
     }
 
     return render(
@@ -346,7 +438,7 @@ def approve_statement_view(request, pk):
         approve_fee_statement(statement, request.user)
         messages.success(
             request,
-            "Fee statement approved. Click Send to Parent when you are ready to publish it.",
+            "Fee statement approved. It will appear in the parent's Fee tab on the selected date and time.",
         )
     except ValidationError as exc:
         messages.error(request, "; ".join(exc.messages))
@@ -355,30 +447,6 @@ def approve_statement_view(request, pk):
         "billing:cycle_detail",
         pk=statement.billing_cycle_id,
     )
-
-
-@role_required("ADMIN")
-@require_POST
-def send_fee_statement_to_parent(request, pk):
-    """Publish an approved fee statement immediately to the parent's Fee tab."""
-    with transaction.atomic():
-        statement = get_object_or_404(
-            FeeStatement.objects.select_for_update().select_related("billing_cycle"),
-            pk=pk,
-        )
-        if statement.status == FeeStatementStatus.NOTIFIED:
-            messages.info(request, "This fee statement has already been sent to the parent.")
-        elif statement.status != FeeStatementStatus.APPROVED:
-            messages.error(request, "Approve the fee statement before sending it to the parent.")
-        else:
-            statement.status = FeeStatementStatus.NOTIFIED
-            statement.notified_at = timezone.now()
-            statement.save(update_fields=["status", "notified_at", "updated_at"])
-            BillingCycle.objects.filter(pk=statement.billing_cycle_id).update(
-                status=BillingCycleStatus.NOTIFIED
-            )
-            messages.success(request, "Fee statement sent to the parent. It is now available in the Parent Fee tab.")
-    return redirect("billing:cycle_detail", pk=statement.billing_cycle_id)
 
 
 @role_required("ADMIN")
@@ -424,13 +492,52 @@ def parent_fee_tab(request):
     from apps.accounts.models import ParentConsent
     if not ParentConsent.objects.filter(parent=request.user, student=student, privacy_notice_version="1.0", consent_granted=True, withdrawn_at__isnull=True).exists():
         return redirect("accounts:parent_consent", student_id=student.pk)
-    bills = FeeStatement.objects.select_related(
+    now = timezone.localtime()
+    due_to_parent = (
+        Q(status=FeeStatementStatus.NOTIFIED)
+        | (
+            Q(status=FeeStatementStatus.APPROVED)
+            & (
+                Q(billing_cycle__notification_date__lt=now.date())
+                | (
+                    Q(billing_cycle__notification_date=now.date())
+                    & (
+                        Q(billing_cycle__notification_time__isnull=True)
+                        | Q(billing_cycle__notification_time__lte=now.time())
+                    )
+                )
+            )
+        )
+    )
+    bills = list(FeeStatement.objects.select_related(
         "billing_cycle__academic_mapping__subject",
         "billing_cycle__academic_mapping__teacher__user",
-    ).filter(
+    ).prefetch_related("gateway_transactions__receipt").filter(
         billing_cycle__academic_mapping__student=student,
-        status=FeeStatementStatus.NOTIFIED,
-    ).order_by("-billing_cycle__notification_date")
+    ).filter(due_to_parent).order_by("-billing_cycle__notification_date", "-created_at"))
+
+    # If a parent returns using the browser Back button, reconcile the latest
+    # open PhonePe order with PhonePe before rendering the available actions.
+    # Do not locally mark a payment failed/expired: only PhonePe can confirm it.
+    from apps.billing.services.phonepe_service import (
+        PhonePeError, refresh_transaction_status,
+    )
+    for bill in bills:
+        latest_txn = bill.gateway_transactions.order_by("-initiated_at").first()
+        if (
+            latest_txn
+            and latest_txn.status in (
+                PaymentTransactionStatus.INITIATED,
+                PaymentTransactionStatus.PENDING,
+            )
+            and (timezone.now() - latest_txn.initiated_at).total_seconds() >= 30
+        ):
+            try:
+                refresh_transaction_status(latest_txn)
+            except PhonePeError:
+                # Preserve the last known state if PhonePe is temporarily unavailable.
+                pass
+
     return render(request, "parent_portal/fees.html", {
         "bills": bills, "selected_student": student,
         "payment_instructions": PaymentInstructions.get_solo(),
@@ -441,11 +548,37 @@ def parent_fee_tab(request):
 @login_required
 @require_POST
 def parent_submit_fee_receipt(request, pk):
+    now = timezone.localtime()
+    due_to_parent = (
+        Q(status=FeeStatementStatus.NOTIFIED)
+        | (
+            Q(status=FeeStatementStatus.APPROVED)
+            & (
+                Q(billing_cycle__notification_date__lt=now.date())
+                | (
+                    Q(billing_cycle__notification_date=now.date())
+                    & (
+                        Q(billing_cycle__notification_time__isnull=True)
+                        | Q(billing_cycle__notification_time__lte=now.time())
+                    )
+                )
+            )
+        )
+    )
     statement = get_object_or_404(
         FeeStatement.objects.select_related("billing_cycle__academic_mapping__student"),
-        pk=pk, status=FeeStatementStatus.NOTIFIED,
+        Q(pk=pk) & due_to_parent,
         billing_cycle__academic_mapping__student__parent=request.user,
     )
+    if statement.gateway_transactions.filter(
+        status__in=(PaymentTransactionStatus.INITIATED, PaymentTransactionStatus.PENDING, PaymentTransactionStatus.COMPLETED)
+    ).exists():
+        messages.error(request, "A PhonePe payment is already processing or completed for this statement. Check its status before submitting another payment proof.")
+        return redirect("billing:parent_fees")
+    existing_payment = getattr(statement, "payment", None)
+    if existing_payment and existing_payment.status == FeePaymentStatus.PAID:
+        messages.success(request, "This statement is already paid.")
+        return redirect("billing:parent_fees")
     receipt = request.FILES.get("receipt")
     if not receipt:
         messages.error(request, "Please attach your payment receipt.")
@@ -488,3 +621,129 @@ def view_fee_receipt(request, pk):
         as_attachment=False,
         filename=os.path.basename(payment.receipt.name),
     )
+
+
+@login_required
+@require_POST
+def parent_start_phonepe_payment(request, pk):
+    """Start PhonePe checkout for an approved, shared monthly statement."""
+    now = timezone.localtime()
+    due_to_parent = (
+        Q(status=FeeStatementStatus.NOTIFIED)
+        | (
+            Q(status=FeeStatementStatus.APPROVED)
+            & (
+                Q(billing_cycle__notification_date__lt=now.date())
+                | (
+                    Q(billing_cycle__notification_date=now.date())
+                    & (
+                        Q(billing_cycle__notification_time__isnull=True)
+                        | Q(billing_cycle__notification_time__lte=now.time())
+                    )
+                )
+            )
+        )
+    )
+    statement = get_object_or_404(
+        FeeStatement.objects.select_related(
+            "billing_cycle__academic_mapping__student"
+        ),
+        Q(pk=pk) & due_to_parent,
+        billing_cycle__academic_mapping__student__parent=request.user,
+    )
+    from apps.billing.services.phonepe_service import (
+        PhonePeError, initiate_statement_payment,
+    )
+    callback = request.build_absolute_uri(reverse("billing:phonepe_return"))
+    redirect_url = f"{callback}?{urlencode({'merchantOrderId': 'PLACEHOLDER'})}"
+    try:
+        payment_txn, checkout_url = initiate_statement_payment(
+            statement, request.user, redirect_url
+        )
+        return redirect(checkout_url)
+    except (ValidationError, PhonePeError) as exc:
+        detail = "; ".join(exc.messages) if isinstance(exc, ValidationError) else str(exc)
+        messages.error(request, detail)
+        return redirect("billing:parent_fees")
+
+
+@login_required
+def phonepe_return(request):
+    merchant_order_id = request.GET.get("merchantOrderId", "").strip()
+    payment_txn = get_object_or_404(
+        PaymentTransaction.objects.select_related(
+            "statement__billing_cycle__academic_mapping__student"
+        ),
+        merchant_order_id=merchant_order_id,
+        statement__billing_cycle__academic_mapping__student__parent=request.user,
+    )
+    from apps.billing.services.phonepe_service import PhonePeError, refresh_transaction_status
+    try:
+        refresh_transaction_status(payment_txn)
+    except PhonePeError as exc:
+        messages.warning(request, f"We could not confirm the payment yet: {exc} Check your fee page again shortly.")
+        return redirect("billing:parent_fees")
+    # Payment state is displayed on the fee statement card. Avoid duplicating
+    # the same status in the global Django messages banner.
+    return redirect("billing:parent_fees")
+
+
+@csrf_exempt
+@require_POST
+def phonepe_webhook(request):
+    """PhonePe SHA-authenticated S2S webhook; status is confirmed via status API."""
+    from apps.billing.services.phonepe_service import (
+        PhonePeError, refresh_transaction_status, validate_sha_webhook,
+    )
+    if not validate_sha_webhook(request.headers.get("Authorization", "")):
+        return JsonResponse({"status": "UNAUTHORIZED"}, status=401)
+    try:
+        payload = json.loads(request.body.decode("utf-8"))
+    except (UnicodeDecodeError, json.JSONDecodeError):
+        return HttpResponseBadRequest("Invalid JSON payload")
+    body = payload.get("payload") or {}
+    merchant_order_id = body.get("merchantOrderId") or payload.get("merchantOrderId")
+    if not merchant_order_id:
+        return HttpResponseBadRequest("Missing merchantOrderId")
+    payment_txn = PaymentTransaction.objects.filter(merchant_order_id=merchant_order_id).first()
+    if not payment_txn:
+        return JsonResponse({"status": "ORDER_NOT_FOUND"}, status=404)
+    try:
+        refresh_transaction_status(payment_txn)
+    except PhonePeError:
+        # Return a retryable server error so PhonePe can retry delivery.
+        return JsonResponse({"status": "RETRY"}, status=503)
+    return JsonResponse({"status": "ACKNOWLEDGED"})
+
+
+@login_required
+def generated_fee_receipt(request, pk):
+    receipt = get_object_or_404(
+        FeeReceipt.objects.select_related("student", "parent", "payment_transaction")
+        .prefetch_related("details__statement__billing_cycle__academic_mapping__subject"),
+        pk=pk,
+    )
+    is_admin = getattr(request.user, "role", "") == "ADMIN"
+    if not is_admin and receipt.parent_id != request.user.pk:
+        raise Http404
+    return render(request, "billing/fee_receipt.html", {"receipt": receipt})
+
+
+@login_required
+@require_POST
+def parent_refresh_phonepe_payment(request, pk):
+    payment_txn = get_object_or_404(
+        PaymentTransaction.objects.select_related(
+            "statement__billing_cycle__academic_mapping__student"
+        ),
+        pk=pk,
+        statement__billing_cycle__academic_mapping__student__parent=request.user,
+    )
+    from apps.billing.services.phonepe_service import PhonePeError, refresh_transaction_status
+    try:
+        refresh_transaction_status(payment_txn)
+    except PhonePeError as exc:
+        messages.warning(request, f"PhonePe status could not be refreshed: {exc}")
+        return redirect("billing:parent_fees")
+    # The fee statement card renders the refreshed transaction status.
+    return redirect("billing:parent_fees")

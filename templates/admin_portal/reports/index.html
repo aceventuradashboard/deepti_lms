@@ -1,0 +1,12 @@
+{% extends "admin_base.html" %}
+{% block title %}Report Management{% endblock %}
+{% block page_title %}Report Management{% endblock %}
+{% block page_subtitle %}<p class="page-subtitle">Review fee collection, student activity and teacher workload.</p>{% endblock %}
+{% block content %}
+<style>.report-card{display:block;height:100%;padding:22px;border:1px solid #e6ebf1;border-radius:15px;background:#fff;text-decoration:none;color:#243247;transition:.15s}.report-card:hover{border-color:#a7bfdc;box-shadow:0 8px 24px rgba(20,50,90,.07);color:#243247;transform:translateY(-2px)}.report-icon{width:46px;height:46px;border-radius:12px;background:#edf4ff;color:#245b9b;display:grid;place-items:center;font-size:21px;margin-bottom:15px}.report-card p{font-size:13px;color:#64748b;margin:7px 0 0}</style>
+<div class="row g-3">
+  <div class="col-md-4"><a class="report-card" href="{% url 'accounts:admin_fee_report' %}"><div class="report-icon"><i class="bi bi-wallet2"></i></div><h5 class="fw-bold">Fee Report</h5><p>View monthly fee statements, parent receipts, pending payments and confirmed collections.</p><span class="small fw-semibold text-primary d-inline-block mt-3">Open fee report →</span></a></div>
+  <div class="col-md-4"><a class="report-card" href="{% url 'accounts:admin_student_report' %}"><div class="report-icon"><i class="bi bi-mortarboard"></i></div><h5 class="fw-bold">Student Report</h5><p>View each enrolled student's monthly timetable, teacher, scheduled classes and attendance.</p><span class="small fw-semibold text-primary d-inline-block mt-3">Open student report →</span></a></div>
+  <div class="col-md-4"><a class="report-card" href="{% url 'accounts:admin_teacher_report' %}"><div class="report-icon"><i class="bi bi-calendar-week"></i></div><h5 class="fw-bold">Teacher Report</h5><p>Review daily teacher availability, free time slots and monthly teaching workload.</p><span class="small fw-semibold text-primary d-inline-block mt-3">Open teacher report →</span></a></div>
+</div>
+{% endblock %}

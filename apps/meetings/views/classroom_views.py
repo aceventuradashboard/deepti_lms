@@ -47,6 +47,8 @@ class ClassroomContextMixin:
                 "is_admin_classroom": (
                     request.user.role == "ADMIN"
                 ),
+                "is_teacher_classroom": request.user.role == "TEACHER",
+                "participant_logs": session.participant_logs.all(),
             },
         )
 

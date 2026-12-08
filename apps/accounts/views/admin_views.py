@@ -115,7 +115,7 @@ class AdminDashboardView(AdminRequiredMixin, TemplateView):
                 "timetable_slot__timetable__academic_mapping__subject",
                 "cancelled_by",
             )
-            .order_by("-scheduled_date", "-start_time")
+            .order_by("scheduled_date", "start_time")
         )
 
         context["cancelled_sessions"] = cancelled_sessions[:50]

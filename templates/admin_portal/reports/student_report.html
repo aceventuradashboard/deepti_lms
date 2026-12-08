@@ -1,0 +1,47 @@
+{% extends "admin_base.html" %}
+{% block title %}Student Report{% endblock %}
+{% block page_title %}Student Report{% endblock %}
+{% block page_subtitle %}<p class="page-subtitle">Monthly student-wise view of classes, assigned teachers and attendance.</p>{% endblock %}
+{% block content %}
+<div class="d-flex gap-2 flex-wrap mb-3"><a href="{% url 'accounts:report_management' %}" class="btn btn-light border">All reports</a><form method="get" class="d-flex gap-2"><input type="month" name="month" value="{{ month_value }}" class="form-control"><button class="btn btn-primary">View month</button></form></div>
+<div class="row g-3 mb-3"><div class="col-md-4"><div class="card border-0 shadow-sm p-3"><small class="text-muted">Student-course profiles</small><strong class="fs-3">{{ rows|length }}</strong></div></div><div class="col-md-4"><div class="card border-0 shadow-sm p-3"><small class="text-muted">Scheduled sessions</small><strong class="fs-3">{{ total_scheduled }}</strong></div></div><div class="col-md-4"><div class="card border-0 shadow-sm p-3"><small class="text-muted">Present sessions</small><strong class="fs-3 text-success">{{ total_present }}</strong></div></div></div>
+<style>
+.student-report-item { border: 1px solid #e9ecef; border-radius: .65rem; background: #fff; margin-bottom: .65rem; overflow: hidden; }
+.student-report-summary { list-style: none; display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .95rem 1.1rem; cursor: pointer; }
+.student-report-summary::-webkit-details-marker { display: none; }
+.student-report-summary:hover { background: #f8fafc; }
+.student-report-chevron { flex: 0 0 auto; width: 1.8rem; height: 1.8rem; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; background: #f1f5f9; transition: transform .18s ease; }
+.student-report-chevron::before { content: ""; width: .48rem; height: .48rem; border-right: 2px solid #475569; border-bottom: 2px solid #475569; transform: rotate(45deg) translate(-1px, -1px); }
+.student-report-item[open] .student-report-chevron { transform: rotate(180deg); }
+.student-report-details { padding: 0 1.1rem 1rem; }
+@media (max-width: 576px) { .student-report-summary { align-items: flex-start; } .student-report-count { white-space: nowrap; } }
+</style>
+{% for row in rows %}
+<details class="student-report-item">
+ <summary class="student-report-summary">
+  <div class="min-w-0">
+   <div class="fw-bold">{{ row.mapping.student }}</div>
+   <div class="small text-muted">{{ row.mapping.subject }} · {{ row.mapping.teacher }}</div>
+  </div>
+  <div class="d-flex align-items-center gap-3">
+   <div class="small text-end student-report-count"><strong class="text-success">{{ row.present_count }} present</strong><span class="text-muted"> / {{ row.scheduled_count }} scheduled</span></div>
+   <span class="student-report-chevron" aria-hidden="true"></span>
+  </div>
+ </summary>
+ <div class="student-report-details">
+  <div class="table-responsive"><table class="table table-sm align-middle mb-0">
+   <thead><tr><th>Date</th><th>Time</th><th>Session status</th><th>Attendance</th></tr></thead>
+   <tbody>
+   {% for session in row.sessions %}
+   <tr><td>{{ session.scheduled_date|date:"d M Y" }}</td><td>{{ session.start_time|time:"h:i A" }} – {{ session.end_time|time:"h:i A" }}</td><td>{{ session.get_status_display }}</td><td>{% if session.attendance.status == "PRESENT" %}<span class="badge text-bg-success">Present</span>{% elif session.attendance.status == "ABSENT" %}<span class="badge text-bg-warning">Absent</span>{% else %}<span class="badge text-bg-light">Not marked</span>{% endif %}</td></tr>
+   {% empty %}
+   <tr><td colspan="4" class="text-muted">No sessions this month.</td></tr>
+   {% endfor %}
+   </tbody>
+  </table></div>
+ </div>
+</details>
+{% empty %}
+<div class="alert alert-light">No active student-course enrolments found.</div>
+{% endfor %}
+{% endblock %}

@@ -1,0 +1,25 @@
+{% extends "admin_base.html" %}
+{% block title %}Fee Report{% endblock %}
+{% block page_title %}Fee Report{% endblock %}
+{% block page_subtitle %}<p class="page-subtitle">Read-only overview of approved statements and parent payment activity.</p>{% endblock %}
+{% block content %}
+<div class="d-flex gap-2 flex-wrap mb-3"><a href="{% url 'accounts:report_management' %}" class="btn btn-light border">All reports</a><a href="{% url 'billing:cycle_list' %}" class="btn btn-outline-primary">Fee Management</a></div>
+<div class="row g-3 mb-4">
+ <div class="col-4"><div class="card border-0 shadow-sm p-3"><small class="text-muted">Paid</small><strong class="fs-3 text-success">{{ paid_count }}</strong></div></div>
+ <div class="col-4"><div class="card border-0 shadow-sm p-3"><small class="text-muted">Pending</small><strong class="fs-3 text-warning">{{ pending_count }}</strong></div></div>
+ <div class="col-4"><div class="card border-0 shadow-sm p-3"><small class="text-muted">Receipt submitted</small><strong class="fs-3 text-primary">{{ receipt_count }}</strong></div></div>
+</div>
+<div class="card border-0 shadow-sm mb-3"><div class="card-body"><form method="get" class="row g-2">
+ <div class="col-md-6"><input name="q" value="{{ search }}" class="form-control" placeholder="Search child, course or teacher"></div>
+ <div class="col-md-4"><select name="status" class="form-select"><option value="all" {% if status_filter == "all" %}selected{% endif %}>All payments</option><option value="paid" {% if status_filter == "paid" %}selected{% endif %}>Paid</option><option value="pending" {% if status_filter == "pending" %}selected{% endif %}>Pending</option><option value="receipt" {% if status_filter == "receipt" %}selected{% endif %}>Receipt submitted</option><option value="covered" {% if status_filter == "covered" %}selected{% endif %}>Covered by advance</option></select></div>
+ <div class="col-md-2"><button class="btn btn-primary w-100">Filter</button></div>
+</form></div></div>
+<div class="card border-0 shadow-sm"><div class="table-responsive"><table class="table table-hover align-middle mb-0">
+<thead><tr><th>Child</th><th>Course</th><th>Teacher</th><th>Month</th><th>Amount payable</th><th>Payment status</th><th>Receipt</th><th>Parent share date</th></tr></thead><tbody>
+{% for row in rows %}
+<tr><td class="fw-semibold">{{ row.mapping.student }}</td><td>{{ row.mapping.subject }}</td><td>{{ row.mapping.teacher }}</td><td>{{ row.statement.billing_cycle.start_date|date:"F Y" }}</td><td>₹{{ row.statement.net_payable|floatformat:2 }}</td>
+<td>{% if row.payment_status == "COVERED_BY_ADVANCE" %}<span class="badge text-bg-success">Covered by Advance</span>{% elif row.payment_status == "PAID" %}<span class="badge text-bg-success">Paid</span>{% elif row.payment_status == "RECEIPT_SUBMITTED" %}<span class="badge text-bg-warning">Receipt submitted</span>{% elif row.payment_status == "REJECTED" %}<span class="badge text-bg-danger">Receipt rejected</span>{% else %}<span class="badge text-bg-secondary">Pending</span>{% endif %}</td>
+<td>{% if row.gateway_transaction and row.gateway_transaction.receipt %}<a href="{% url 'billing:generated_receipt_view' row.gateway_transaction.receipt.pk %}" target="_blank" rel="noopener">View fee receipt</a>{% elif row.payment and row.payment.receipt %}<a href="{% url 'billing:receipt_view' row.payment.pk %}" target="_blank" rel="noopener">View uploaded proof</a>{% else %}—{% endif %}</td><td>{{ row.statement.billing_cycle.notification_date|date:"d M Y"|default:"—" }}</td></tr>
+{% empty %}<tr><td colspan="8" class="text-center text-muted py-5">No fee records match these filters.</td></tr>{% endfor %}
+</tbody></table></div></div>
+{% endblock %}

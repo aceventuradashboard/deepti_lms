@@ -1,36 +1,38 @@
-# Simplified Fee Report – setup
+# Fee Management and Report Management
 
-## What changed
+## Fee Management workflow
 
-- Admin navigation now uses **Fee Report**.
-- The report shows active student-course mappings in one table. Selecting a child opens the fee setup form.
-- Fee generation continues to use the existing attendance calculation service.
-- Admin enters the advance already paid offline in the statement form. The application no longer automatically reads/debits the Advance Ledger when approving this statement.
-- Admin can configure bank details, UPI ID and QR image from the Fee Report page.
-- After approval, Admin explicitly clicks **Send to Parent**. Django saves the statement status in the shared database, and the Parent Fee tab reads and displays sent statements immediately. The configured applicable date is shown to the parent as the payment due date; it does not trigger an automatic send.
-- Parent uploads a receipt; Admin confirms or rejects it from the same fee report/detail view.
-- Parent dashboard/course pages no longer show session-fee calculations.
+1. The Admin creates or edits the student-course enrolment and records the advance amount received at enrolment.
+2. The existing enrolment save flow records the advance in the course-wise `AdvanceLedger`.
+3. Admin opens the student's Fee Management profile and selects a billing month.
+4. The system creates a monthly billing period and calculates compensation from sessions marked Present only.
+5. Teacher-cancelled, absent, missed and unmarked sessions are not charged.
+6. Available enrolment advance is applied automatically. The remaining advance stays in the ledger.
+7. Admin can edit the compensation, advance applied and payable amount before approval.
+8. Admin selects the date and optional time when the statement should become visible to the parent.
+9. Admin approves the statement.
+10. The Parent Fee page checks the approved statement's selected date/time when the parent opens or refreshes the page. No scheduled command, cron job, Celery worker or background process is required.
+11. Parent pays using the displayed payment instructions and uploads the receipt.
+12. Admin reviews the receipt and confirms or rejects payment.
 
-## Apply database migration
+## Date-based parent visibility
 
-From the Django project directory, activate the project's virtual environment and run:
+Approved statements remain in `APPROVED` status. The parent portal queries approved statements whose sharing date/time has arrived. It does not require a command to update statement status. Previously shared `NOTIFIED` statements remain visible for backward compatibility.
 
-```bash
-python manage.py migrate billing
-python manage.py check
-```
+This is portal availability on the selected date/time. It is not a push notification; parents see the statement when they open or refresh the portal.
 
-## Sending a fee statement
+## Report Management
 
-1. Generate the statement from attendance.
-2. Enter the offline advance already received and save the fee details.
-3. Approve the statement.
-4. Click **Send to Parent**. No scheduler, cron job, Celery worker or background process is required.
-5. The parent can immediately see the bill in the Fee tab, pay offline using the displayed QR/bank details, and upload the receipt.
-6. Admin opens the same fee report, views the receipt and confirms or rejects it.
+- Fee Report: approved statements, amounts payable, receipt submissions and confirmed payments.
+- Student Report: monthly student/course profiles, class dates and attendance.
+- Teacher Report: daily availability and monthly teaching workload.
 
-## Important
+## Validation and deployment
 
-- Keep the existing `.env` file local. It is intentionally not included in the updated ZIP; use the `.env` already on your machine or copy values from `.env.example`.
-- The QR image and uploaded receipts are stored under Django `MEDIA_ROOT`. Ensure the media directory is backed up and served securely in production.
-- This change was syntax-checked with Python compileall. Django runtime checks and database migrations could not be executed in this environment because Django is not installed here. Run the commands above in your project virtual environment before deployment.
+- Django system checks passed in an isolated SQLite validation environment.
+- All 15 existing Django tests passed.
+- All changed templates loaded successfully, and all new report URLs reversed successfully.
+- `makemigrations --check --dry-run` reported no model changes.
+- No new database migration is required for these changes.
+- Keep the existing `.env` file outside the shared ZIP and preserve your local configuration.
+- Keep `MEDIA_ROOT` storage backed up because parent receipts and payment QR images are stored there.

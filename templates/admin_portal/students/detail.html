@@ -25,7 +25,7 @@
 
 <!-- STUDENT PROFILE -->
 
-<div class="card border-0 shadow-sm mb-4">
+<div class="card border-0 shadow-sm mb-4" data-profile-panel="overview">
     <div class="card-body">
 
         <div class="d-flex justify-content-between flex-wrap">
@@ -97,9 +97,23 @@
 </div>
 
 
+<style>
+    .student-profile-nav { display:flex; flex-wrap:wrap; gap:8px; margin:0 0 20px; padding:8px; background:#f8fafc; border:1px solid #e5eaf0; border-radius:12px; }
+    .student-profile-nav button { border:1px solid transparent; background:transparent; color:#475569; border-radius:8px; padding:9px 14px; font-size:13px; font-weight:600; }
+    .student-profile-nav button.active { background:#fff; border-color:#dbe3ee; color:#1d4ed8; box-shadow:0 1px 2px rgba(15,23,42,.05); }
+    [data-profile-panel][hidden] { display:none !important; }
+</style>
+<nav class="student-profile-nav" aria-label="Student profile sections">
+    <button type="button" class="active" data-profile-tab="overview">Overview</button>
+    <button type="button" data-profile-tab="courses">Courses & Schedule</button>
+    <button type="button" data-profile-tab="attendance">Attendance & Sessions</button>
+    <button type="button" data-profile-tab="progress">Learning Progress</button>
+    <button type="button" data-profile-tab="fees">Fees & Payments</button>
+</nav>
+
 <!-- SUMMARY CARDS -->
 
-<div class="row g-3 mb-4">
+<div class="row g-3 mb-4" data-profile-panel="overview">
 
     <div class="col-6 col-md-3">
         <div class="card border-0 shadow-sm h-100">
@@ -178,7 +192,7 @@
 
 <!-- ACADEMIC ASSIGNMENTS -->
 
-<div class="card border-0 shadow-sm mb-4">
+<div class="card border-0 shadow-sm mb-4" data-profile-panel="courses">
 
     <div class="card-header bg-white py-3">
         <h5 class="mb-0 fw-semibold">Assigned Courses & Timetables</h5>
@@ -317,13 +331,27 @@
 
 <!-- SESSION HISTORY AND ATTENDANCE -->
 
-<div class="card border-0 shadow-sm mb-4">
+<div class="card border-0 shadow-sm mb-4" id="student-attendance" data-profile-panel="attendance">
 
     <div class="card-header bg-white py-3">
-        <h5 class="mb-0 fw-semibold">Class Session History & Attendance</h5>
+        <h5 class="mb-0 fw-semibold">Attendance & Actual Class Timings</h5>
     </div>
 
     <div class="card-body">
+
+        <div class="row align-items-end g-2 mb-3">
+            <div class="col-md-4 col-lg-3">
+                <label for="attendanceMonthFilter" class="form-label small fw-semibold mb-1">
+                    Filter sessions by month
+                </label>
+                <select id="attendanceMonthFilter" class="form-select form-select-sm">
+                    <option value="all">All months</option>
+                </select>
+            </div>
+            <div class="col-md-auto">
+                <span id="attendanceMonthResult" class="small text-muted" aria-live="polite"></span>
+            </div>
+        </div>
 
         <div class="row g-3 mb-3">
 
@@ -360,7 +388,9 @@
                         <th>Subject</th>
                         <th>Teacher</th>
                         <th>Session Status</th>
-                        <th>Attendance</th>
+                        <th>Attendance / Source</th>
+                        <th>Teacher In / Out</th>
+                        <th>Student In / Out</th>
                         <th>Meeting</th>
                     </tr>
                 </thead>
@@ -369,7 +399,9 @@
 
                     {% for item in sessions %}
 
-                    <tr>
+                    <tr
+                        data-session-month="{{ item.session.scheduled_date|date:'Y-m' }}"
+                        data-session-month-label="{{ item.session.scheduled_date|date:'F Y' }}">
 
                         <td>
                             {{ item.session.scheduled_date|date:"d M Y" }}
@@ -400,9 +432,26 @@
                                 {% else %}
                                     <span class="badge bg-danger">Absent</span>
                                 {% endif %}
+                                <div class="small text-muted mt-1">
+                                    By {{ item.attendance.marked_by.get_full_name|default:item.attendance.marked_by.email }}
+                                    <br>{{ item.attendance.marked_at|date:"d M Y, h:i A" }}
+                                </div>
                             {% else %}
                                 <span class="badge bg-secondary">Not marked</span>
                             {% endif %}
+                        </td>
+
+                        <td class="small">
+                            {% if item.teacher_timing.time_in %}
+                                <div><strong>In:</strong> {{ item.teacher_timing.time_in|date:"h:i A" }}</div>
+                                <div><strong>Out:</strong> {{ item.teacher_timing.time_out|date:"h:i A"|default:"Still connected / not recorded" }}</div>
+                            {% else %}<span class="text-muted">No connection log</span>{% endif %}
+                        </td>
+                        <td class="small">
+                            {% if item.student_timing.time_in %}
+                                <div><strong>In:</strong> {{ item.student_timing.time_in|date:"h:i A" }}</div>
+                                <div><strong>Out:</strong> {{ item.student_timing.time_out|date:"h:i A"|default:"Still connected / not recorded" }}</div>
+                            {% else %}<span class="text-muted">No connection log</span>{% endif %}
                         </td>
 
                         <td>
@@ -422,7 +471,7 @@
                     {% empty %}
 
                     <tr>
-                        <td colspan="7" class="text-center text-muted py-4">
+                        <td colspan="9" class="text-center text-muted py-4">
                             No class sessions have been generated yet.
                         </td>
                     </tr>
@@ -441,7 +490,7 @@
 
 <!-- TEACHER REMARKS AND LEARNING SUMMARY -->
 
-<div class="card border-0 shadow-sm mb-4">
+<div class="card border-0 shadow-sm mb-4" data-profile-panel="progress">
 
     <div class="card-header bg-white py-3">
         <h5 class="mb-0 fw-semibold">Teacher Remarks & Learning Progress</h5>
@@ -516,7 +565,7 @@
 
 <!-- UPLOADED SESSION NOTES -->
 
-<div class="card border-0 shadow-sm mb-4">
+<div class="card border-0 shadow-sm mb-4" data-profile-panel="progress">
 
     <div class="card-header bg-white py-3">
         <h5 class="mb-0 fw-semibold">Uploaded Session Notes & Materials</h5>
@@ -569,23 +618,152 @@
 </div>
 
 
-<!-- BILLING PLACEHOLDER -->
-
-<div class="card border-0 shadow-sm mb-4">
-
+<!-- STUDENT ACCOUNT: FEES & PAYMENTS -->
+<div class="card border-0 shadow-sm mb-4" id="student-fees" data-profile-panel="fees">
     <div class="card-header bg-white py-3">
-        <h5 class="mb-0 fw-semibold">Fees & Payment History</h5>
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+            <div>
+                <h5 class="mb-0 fw-semibold">Student Account – Fees & Payments</h5>
+                <small class="text-muted">Course-wise advance, statements and payment status</small>
+            </div>
+            <a href="{% url 'billing:cycle_list' %}" class="btn btn-outline-secondary btn-sm">Open Fee Management</a>
+        </div>
     </div>
-
     <div class="card-body">
+        <div class="row g-3 mb-4">
+            <div class="col-md-4"><div class="rounded border p-3 h-100"><small class="text-muted">Advance received (ledger credits)</small><h4 class="mb-0">₹{{ total_advance_received|floatformat:2 }}</h4></div></div>
+            <div class="col-md-4"><div class="rounded border p-3 h-100"><small class="text-muted">Available advance balance</small><h4 class="mb-0 text-success">₹{{ total_advance_balance|floatformat:2 }}</h4></div></div>
+            <div class="col-md-4"><div class="rounded border p-3 h-100"><small class="text-muted">Approved unpaid statements</small><h4 class="mb-0 text-danger">₹{{ total_outstanding|floatformat:2 }}</h4></div></div>
+        </div>
 
-        <p class="text-muted mb-0">
-            Fee per session and billing thresholds are displayed under each
-            assigned course. Payment transactions and outstanding balances
-            will appear here when the billing and payment module is implemented.
-        </p>
+        {% for mapping in fee_summaries %}
+        <div class="border rounded p-3 mb-3">
+            <div class="d-flex justify-content-between flex-wrap gap-2">
+                <div>
+                    <h6 class="fw-bold mb-1">{{ mapping.subject.subject_name }}</h6>
+                    <div class="small text-muted">Teacher: {{ mapping.teacher.user.get_full_name|default:mapping.teacher.user.email }}</div>
+                    <div class="small text-muted">Rate: {% if mapping.fee_per_session != None %}₹{{ mapping.fee_per_session }} / session{% else %}Not configured{% endif %}</div>
+                </div>
+                <div class="text-md-end">
+                    <div class="small text-muted">Advance received / available</div>
+                    <strong>₹{{ mapping.advance_received|floatformat:2 }} / ₹{{ mapping.available_advance|floatformat:2 }}</strong>
+                    <div class="small text-danger">Outstanding: ₹{{ mapping.outstanding_amount|floatformat:2 }}</div>
+                    <a href="{% url 'billing:mapping_fee_form' mapping.pk %}" class="btn btn-sm btn-primary mt-2">Manage fees for this course</a>
+                </div>
+            </div>
 
+            {% if mapping.billing_cycle_rows %}
+            <div class="table-responsive mt-3">
+                <table class="table table-sm table-bordered align-middle mb-0">
+                    <thead class="table-light"><tr><th>Billing period</th><th>Statement</th><th>Net payable</th><th>Payment status</th><th>Action</th></tr></thead>
+                    <tbody>
+                    {% for row in mapping.billing_cycle_rows %}
+                    <tr>
+                        <td>{{ row.cycle.start_date|date:"d M Y" }} – {{ row.cycle.end_date|date:"d M Y" }}</td>
+                        <td>{% if row.statement %}{{ row.statement.get_status_display }}{% else %}<span class="text-muted">Not generated</span>{% endif %}</td>
+                        <td>{% if row.statement %}₹{{ row.statement.net_payable|floatformat:2 }}{% else %}—{% endif %}</td>
+                        <td>
+                            {% if row.payment_status == "PAID" %}<span class="badge bg-success">Paid</span>
+                            {% elif row.payment_status == "COVERED_BY_ADVANCE" %}<span class="badge bg-info text-dark">Covered by advance</span>
+                            {% elif row.payment_status == "RECEIPT_SUBMITTED" %}<span class="badge bg-warning text-dark">Receipt submitted</span>
+                            {% elif row.statement %}<span class="badge bg-danger">Pending</span>
+                            {% else %}<span class="badge bg-secondary">Not billed</span>{% endif %}
+                        </td>
+                        <td>{% if row.statement %}<a class="btn btn-sm btn-outline-primary" href="{% url 'billing:cycle_detail' row.cycle.pk %}">Review / share</a>{% else %}<a class="btn btn-sm btn-outline-primary" href="{% url 'billing:cycle_detail' row.cycle.pk %}">Open cycle</a>{% endif %}</td>
+                    </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <p class="small text-muted mt-3 mb-0">No billing cycles created for this course yet. Use “Manage fees for this course” to create the billing period and generate its statement.</p>
+            {% endif %}
+        </div>
+        {% empty %}
+        <p class="text-muted mb-0">No course assignments are available for fee management.</p>
+        {% endfor %}
     </div>
 </div>
+
+<div class="card border-0 shadow-sm mb-4" id="student-statements" data-profile-panel="fees">
+    <div class="card-header bg-white py-3"><h5 class="mb-0 fw-semibold">Statement & Payment Workflow</h5></div>
+    <div class="card-body">
+        <p class="text-muted mb-0">Open a course's billing cycle above to review the attendance-based calculation, adjust eligible advance, approve the statement and share it with the parent using the existing billing workflow. Payment verification remains in the existing Fee Reports section.</p>
+    </div>
+</div>
+
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const tabs = Array.from(document.querySelectorAll("[data-profile-tab]"));
+    const panels = Array.from(document.querySelectorAll("[data-profile-panel]"));
+
+    function activateProfileTab(name) {
+        tabs.forEach(function (tab) {
+            const active = tab.dataset.profileTab === name;
+            tab.classList.toggle("active", active);
+            tab.setAttribute("aria-selected", active ? "true" : "false");
+        });
+        panels.forEach(function (panel) {
+            panel.hidden = panel.dataset.profilePanel !== name;
+        });
+    }
+
+    tabs.forEach(function (tab) {
+        tab.addEventListener("click", function () {
+            activateProfileTab(tab.dataset.profileTab);
+        });
+    });
+
+    activateProfileTab("overview");
+});
+</script>
+
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const monthFilter = document.getElementById("attendanceMonthFilter");
+    const resultLabel = document.getElementById("attendanceMonthResult");
+    const table = document.querySelector("#student-attendance table");
+    if (!monthFilter || !table) return;
+
+    const rows = Array.from(table.querySelectorAll("tbody tr[data-session-month]"));
+    const monthLabels = new Map();
+
+    rows.forEach((row) => {
+        if (row.dataset.sessionMonth && row.dataset.sessionMonthLabel) {
+            monthLabels.set(row.dataset.sessionMonth, row.dataset.sessionMonthLabel);
+        }
+    });
+
+    // YYYY-MM sorts naturally from oldest to newest.
+    Array.from(monthLabels.keys()).sort().forEach((month) => {
+        const option = document.createElement("option");
+        option.value = month;
+        option.textContent = monthLabels.get(month);
+        monthFilter.appendChild(option);
+    });
+
+    function applyMonthFilter() {
+        const selectedMonth = monthFilter.value;
+        let visibleCount = 0;
+
+        rows.forEach((row) => {
+            const visible = selectedMonth === "all" || row.dataset.sessionMonth === selectedMonth;
+            row.hidden = !visible;
+            if (visible) visibleCount += 1;
+        });
+
+        if (resultLabel) {
+            resultLabel.textContent = selectedMonth === "all"
+                ? `${visibleCount} sessions shown`
+                : `${visibleCount} sessions in ${monthLabels.get(selectedMonth)}`;
+        }
+    }
+
+    monthFilter.addEventListener("change", applyMonthFilter);
+    applyMonthFilter();
+});
+</script>
 
 {% endblock %}

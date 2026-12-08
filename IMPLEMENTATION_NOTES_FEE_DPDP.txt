@@ -1,21 +1,28 @@
-Divine Daivik Diksha - consolidated fee and privacy update
+Divine Daivik Diksha - fee and privacy implementation notes
 
-Implemented in this package:
-- Fee statement keeps independent BillingCycle/FeeStatement records per student-course assignment and billing date range (existing unique constraint and one-to-one statement relationship retained).
-- Admin can edit the generated attendance fee, teacher cancellation deduction, and offline advance on the draft statement. Final payable is recalculated as gross - cancellation deduction - offline advance.
-- Edits affect only the fee statement; they do not modify attendance, cancellation, or session records.
-- Fee statement requires explicit Admin approval and a separate Send to Parent action.
-- Parent sees sent statements, payment QR/bank details, can upload a receipt, and sees confirmation or rejection state after Admin review.
-- Parent selected-child choice is retained in the server session when switching between dashboard/course/fee pages.
-- Added versioned ParentConsent records and a first-access privacy/guardian consent page, with separate optional recording, promotional-media and third-party choices.
-- Admin navigation label changed to Fee Report.
+Fee workflow:
+- Each student-course assignment retains its own BillingCycle and FeeStatement records.
+- Monthly fee calculation includes only sessions with attendance marked PRESENT and excludes cancelled sessions.
+- The enrolment advance is recorded in the course-wise AdvanceLedger and applied automatically during monthly fee calculation.
+- Admin can edit the compensation, advance applied and final payable amount before approval.
+- Admin selects the parent-sharing date and optional time.
+- After approval, the Parent Fee page makes the statement visible when that selected date/time is reached. This is a database query performed when the parent opens or refreshes the portal; no scheduled command, cron job, Celery worker or background process is required.
+- Parents can view payment instructions and upload a receipt. Admin can confirm or reject the receipt.
+- Existing NOTIFIED records remain supported for backward compatibility.
 
-Important deployment steps:
-1. Keep your existing .env and media files. This archive does not include local secrets.
-2. Activate your existing virtual environment.
-3. Run: python manage.py migrate
-4. Run: python manage.py check
+Reports:
+- Report Management contains Fee Report, Student Report and Teacher Report.
+- Fee Report is read-only; Fee Management is the operational area.
+
+Privacy:
+- Existing ParentConsent records and consent flow are retained. Review the DPDP notice against the organisation's actual data flows and applicable law before production use.
+
+Deployment:
+1. Keep the existing local .env and media files. They are not included in this archive.
+2. Activate the existing virtual environment.
+3. Run `python manage.py check` in a staging environment before deployment.
+4. Run the existing database migrations only if they are not already applied. This update introduces no new migrations.
 5. Test with a non-production parent and admin account before deployment.
 
-Validation limitation:
-Python compileall succeeded in the build environment. Django runtime checks and migration execution could not be performed because Django is not installed in the build environment. The DPDP notice is an implementation draft and must be reviewed against your actual organisation's role, data flows, legal basis, applicable exemptions, and current commencement requirements by qualified counsel before production use.
+Validation:
+Django system checks passed, all 15 existing tests passed, changed templates loaded, route names resolved, and no migration changes were detected using an isolated SQLite validation database. The production PostgreSQL database was not accessed during validation; complete a staging smoke test against the configured PostgreSQL environment before release.

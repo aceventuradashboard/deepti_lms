@@ -290,12 +290,12 @@ class TeacherDetailView(AdminRequiredMixin, View):
                         "remark": remark,
                     })
 
+        # Chronological history: oldest session first.
         sessions.sort(
             key=lambda item: (
                 item["session"].scheduled_date,
                 item["session"].start_time
-            ),
-            reverse=True
+            )
         )
 
         status_counts = {

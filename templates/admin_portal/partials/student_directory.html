@@ -87,6 +87,7 @@
     color: #334155;
 }
 
+.student-directory tbody tr[data-student-url] { cursor:pointer; }
 .student-directory tr:hover td {
     background: #fafcff;
 }
@@ -274,7 +275,7 @@
 
                 {% for student in students %}
 
-                    <tr>
+                    <tr data-student-url="{% url 'students:student_detail' student.pk %}" tabindex="0" role="link" aria-label="Open {{ student.first_name }} {{ student.last_name }} profile">
 
                         <!-- STUDENT -->
 
@@ -481,3 +482,23 @@
     {% endif %}
 
 </div>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    document.querySelectorAll(".student-directory tr[data-student-url]").forEach(function (row) {
+        function openProfile() {
+            window.location.href = row.dataset.studentUrl;
+        }
+        row.addEventListener("click", function (event) {
+            if (event.target.closest("a, button, input, select, form, label")) return;
+            openProfile();
+        });
+        row.addEventListener("keydown", function (event) {
+            if (event.key === "Enter" || event.key === " ") {
+                event.preventDefault();
+                openProfile();
+            }
+        });
+    });
+});
+</script>

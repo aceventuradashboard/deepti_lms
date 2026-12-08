@@ -7,7 +7,12 @@ from apps.meetings.views.classroom_views import (
     TeacherClassroomView,
     ParentClassroomView,
 )
-from apps.meetings.views.participant_views import ParticipantTokenView
+from apps.meetings.views.participant_views import (
+    ParticipantTokenView,
+    ParticipantPresenceView,
+    SessionParticipantSummaryView,
+)
+from apps.meetings.views.webhook_views import LiveKitWebhookView
 
 app_name = "meetings"
 
@@ -40,5 +45,20 @@ urlpatterns = [
         "session/<int:session_id>/token/",
         ParticipantTokenView.as_view(),
         name="participant_token",
+    ),
+    path(
+        "webhooks/livekit/",
+        LiveKitWebhookView.as_view(),
+        name="livekit_webhook",
+    ),
+    path(
+        "session/<int:session_id>/presence/",
+        ParticipantPresenceView.as_view(),
+        name="participant_presence",
+    ),
+    path(
+        "session/<int:session_id>/participant-summary/",
+        SessionParticipantSummaryView.as_view(),
+        name="participant_summary",
     ),
 ]

@@ -10,7 +10,7 @@ from django.views import View
 
 from apps.accounts.models import UserRole
 from apps.accounts.permissions import RoleRequiredMixin
-from apps.meetings.models import TeacherRoom
+from apps.meetings.models import SessionParticipantLog, TeacherRoom
 from apps.meetings.services.livekit_service import (
     LiveKitConfigurationError,
     generate_participant_token,
@@ -235,7 +235,7 @@ class ParticipantTokenView(RoleRequiredMixin, View):
             is_active=True,
         ).first()
 
-        if not teacher_room:
+        if not teacher_room or not session.livekit_room_name:
             return JsonResponse(
                 {
                     "success": False,
@@ -249,7 +249,7 @@ class ParticipantTokenView(RoleRequiredMixin, View):
 
         try:
             token = generate_participant_token(
-                room_name=teacher_room.room_name,
+                room_name=session.livekit_room_name,
                 identity=participant["identity"],
                 participant_name=participant["name"],
                 can_publish=True,
@@ -288,10 +288,95 @@ class ParticipantTokenView(RoleRequiredMixin, View):
                 "success": True,
                 "server_url": settings.LIVEKIT_URL,
                 "token": token,
-                "room_name": teacher_room.room_name,
+                "room_name": session.livekit_room_name,
                 "participant_identity": participant["identity"],
                 "participant_name": participant["name"],
                 "session_id": session.pk,
                 "role": request.user.role,
             }
         )
+
+
+class SessionParticipantSummaryView(RoleRequiredMixin, View):
+    allowed_roles = (UserRole.ADMIN, UserRole.TEACHER, UserRole.PARENT)
+    http_method_names = ["get"]
+
+    def get(self, request, session_id):
+        session = get_object_or_404(get_session_queryset(), pk=session_id)
+        participant = get_participant_details(request, session)
+        if participant is None:
+            return JsonResponse({"success": False}, status=403)
+        logs = session.participant_logs.order_by("joined_at")
+        summary = {}
+        for role in ("TEACHER", "STUDENT"):
+            rows = list(logs.filter(participant_role=role))
+            summary[role.lower()] = {
+                "time_in": timezone.localtime(rows[0].joined_at).strftime("%I:%M %p") if rows else None,
+                "time_out": timezone.localtime(rows[-1].left_at).strftime("%I:%M %p") if rows and rows[-1].left_at else None,
+            }
+        return JsonResponse({"success": True, "participants": summary})
+
+
+class ParticipantPresenceView(RoleRequiredMixin, View):
+    """Record participant join/leave events from the authenticated classroom client.
+
+    This endpoint is the local-development fallback because a LiveKit Cloud
+    webhook cannot reach a developer's localhost URL. In production, enable
+    LIVEKIT_WEBHOOK_ENABLED and use the signed LiveKit webhook as the source
+    of truth to avoid duplicate event records.
+    """
+    allowed_roles = (UserRole.ADMIN, UserRole.TEACHER, UserRole.PARENT)
+    http_method_names = ["post"]
+
+    def post(self, request, session_id):
+        if getattr(settings, "LIVEKIT_WEBHOOK_ENABLED", False):
+            # Browser callbacks are intentionally ignored in production so
+            # they cannot duplicate the signed webhook records.
+            return JsonResponse({"success": True, "tracking_source": "livekit_webhook", "skipped": True})
+
+        session = get_object_or_404(get_session_queryset(), pk=session_id)
+        participant = get_participant_details(request, session)
+        if participant is None:
+            return JsonResponse({"success": False, "message": "You are not assigned to this class."}, status=403)
+
+        event = request.POST.get("event", "").strip().lower()
+        if event not in ("join", "leave"):
+            return JsonResponse({"success": False, "message": "Invalid presence event."}, status=400)
+
+        if event == "join":
+            if session.status in (ClassSessionStatus.CANCELLED, ClassSessionStatus.COMPLETED, ClassSessionStatus.MISSED):
+                return JsonResponse({"success": False, "message": "This class is no longer active."}, status=409)
+
+            # Make repeated client callbacks idempotent while this connection is open.
+            open_log = SessionParticipantLog.objects.filter(
+                session=session,
+                participant_identity=participant["identity"],
+                left_at__isnull=True,
+            ).order_by("-joined_at").first()
+
+            if open_log:
+                return JsonResponse({"success": True, "already_open": True})
+
+            SessionParticipantLog.objects.create(
+                session=session,
+                participant_identity=participant["identity"],
+                participant_name=participant["name"],
+                participant_role=(
+                    "TEACHER" if participant["is_teacher"]
+                    else "ADMIN" if participant["is_admin"]
+                    else "STUDENT"
+                ),
+                joined_at=timezone.now(),
+            )
+            return JsonResponse({"success": True, "event": "join"})
+
+        open_log = SessionParticipantLog.objects.filter(
+            session=session,
+            participant_identity=participant["identity"],
+            left_at__isnull=True,
+        ).order_by("-joined_at").first()
+
+        if open_log:
+            open_log.close(timezone.now())
+
+        return JsonResponse({"success": True, "event": "leave", "closed": bool(open_log)})

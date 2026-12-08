@@ -33,9 +33,14 @@ NAVIGATION = {
             "icon": "bi-mortarboard",
         },
         {
-            "label": "Fee Report",
+            "label": "Fee Management",
             "url_name": "billing:cycle_list",
-            "icon": "bi-receipt",
+            "icon": "bi-wallet2",
+        },
+        {
+            "label": "Report Management",
+            "url_name": "accounts:report_management",
+            "icon": "bi-bar-chart-line",
         },
     ],
 

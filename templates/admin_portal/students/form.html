@@ -82,6 +82,23 @@
         border-color: #0d6efd;
     }
 
+    .calendar-day.has-session { position: relative; font-weight: 700; }
+    .calendar-day.status-completed { background: #d1e7dd; color: #0f5132; border-color: #a3cfbb; }
+    .calendar-day.status-scheduled { background: #cfe2ff; color: #084298; border-color: #9ec5fe; }
+    .calendar-day.status-cancelled { background: #f8d7da; color: #842029; border-color: #f1aeb5; text-decoration: line-through; }
+    .calendar-day.status-missed { background: #fff3cd; color: #664d03; border-color: #ffecb5; }
+    .calendar-day.status-started { background: #e2d9f3; color: #432874; border-color: #c5b3e6; }
+    .calendar-day.status-new { box-shadow: inset 0 -3px 0 #0d6efd; }
+    .session-status { font-size: 11px; font-weight: 700; border-radius: 20px; padding: 3px 8px; }
+    .session-status.completed { background:#d1e7dd;color:#0f5132; }
+    .session-status.scheduled { background:#cfe2ff;color:#084298; }
+    .session-status.cancelled { background:#f8d7da;color:#842029; }
+    .session-status.missed { background:#fff3cd;color:#664d03; }
+    .session-status.started { background:#e2d9f3;color:#432874; }
+    .calendar-legend { display:flex; flex-wrap:wrap; gap:8px 14px; font-size:12px; margin-top:12px; }
+    .calendar-legend span { display:inline-flex; align-items:center; gap:5px; }
+    .legend-dot { width:10px;height:10px;border-radius:3px;display:inline-block; }
+
     .session-entry {
         border: 1px solid #e5e7eb;
         border-radius: 10px;
@@ -242,6 +259,15 @@
             {% endfor %}
         </div>
 
+        <div class="col-md-6">
+            <label class="form-label">Advance Fee Collected (₹)</label>
+            {{ mapping_form.enrollment_advance_amount }}
+            {% for error in mapping_form.enrollment_advance_amount.errors %}
+                <div class="text-danger small">{{ error }}</div>
+            {% endfor %}
+            <small class="text-muted">Record the amount received now. It will be credited to this student's selected subject and teacher account.</small>
+        </div>
+
     </div>
 
     <hr class="my-4">
@@ -276,6 +302,20 @@
 
     </div>
 
+    <div class="row g-3 mb-3 shared-session-times">
+        <div class="col-md-6">
+            <label class="form-label">Class Start Time</label>
+            <input type="time" class="form-control shared-start-time" value="00:00">
+        </div>
+        <div class="col-md-6">
+            <label class="form-label">Class End Time</label>
+            <input type="time" class="form-control shared-end-time" value="00:00">
+        </div>
+        <div class="col-12">
+            <small class="text-muted">These timings are applied to every selected class date. You can still edit an individual upcoming session below.</small>
+        </div>
+    </div>
+
     <div class="row g-4">
 
         <div class="col-lg-6">
@@ -305,10 +345,16 @@
                 </div>
 
                 <div class="calendar-grid calendar-days"></div>
-
+                <div class="calendar-legend">
+                    <span><i class="legend-dot" style="background:#cfe2ff"></i> Scheduled</span>
+                    <span><i class="legend-dot" style="background:#d1e7dd"></i> Completed</span>
+                    <span><i class="legend-dot" style="background:#f8d7da"></i> Cancelled</span>
+                    <span><i class="legend-dot" style="background:#fff3cd"></i> Missed</span>
+                    <span><i class="legend-dot" style="background:#e2d9f3"></i> In progress</span>
+                </div>
                 <div class="small text-muted mt-3">
-                    Select or deselect dates to add or remove classes.
-                    Dates outside the validity range are disabled.
+                    Navigate across months to review the full class history. Existing records are retained.
+                    Add new dates within the validity range; reschedule only upcoming scheduled classes.
                 </div>
 
             </div>
@@ -395,6 +441,12 @@
             {{ mapping_form.fee_per_session }}
         </div>
 
+        <div class="col-md-6">
+            <label class="form-label">Advance Fee Collected (₹)</label>
+            {{ mapping_form.enrollment_advance_amount }}
+            <small class="text-muted">Credited to this student's selected subject and teacher account.</small>
+        </div>
+
     </div>
 
     <hr class="my-4">
@@ -415,6 +467,20 @@
             {{ mapping_form.valid_until }}
         </div>
 
+    </div>
+
+    <div class="row g-3 mb-3 shared-session-times">
+        <div class="col-md-6">
+            <label class="form-label">Class Start Time</label>
+            <input type="time" class="form-control shared-start-time" value="00:00">
+        </div>
+        <div class="col-md-6">
+            <label class="form-label">Class End Time</label>
+            <input type="time" class="form-control shared-end-time" value="00:00">
+        </div>
+        <div class="col-12">
+            <small class="text-muted">These timings are applied to every selected class date. You can still edit an individual upcoming session below.</small>
+        </div>
     </div>
 
     <div class="row g-4">
@@ -604,6 +670,8 @@ document.addEventListener("DOMContentLoaded", function () {
         const endInput = row.querySelector(".cycle-end-date");
         const sessionsInput = row.querySelector(".sessions-data");
         const feeInput = row.querySelector(".fee-per-session");
+        const sharedStartInput = row.querySelector(".shared-start-time");
+        const sharedEndInput = row.querySelector(".shared-end-time");
 
         const calendarLabel = row.querySelector(".calendar-month-label");
         const calendarDays = row.querySelector(".calendar-days");
@@ -636,10 +704,22 @@ document.addEventListener("DOMContentLoaded", function () {
         selectedSessions = selectedSessions
             .filter(item => item && item.date)
             .map(item => ({
+                id: item.id || null,
                 date: item.date,
-                start_time: item.start_time || "10:00",
-                end_time: item.end_time || "11:00"
+                start_time: item.start_time || "00:00",
+                end_time: item.end_time || "00:00",
+                status: item.status || "NEW",
+                attendance: item.attendance || "",
+                editable: item.editable === true
             }));
+
+        const firstEditableSession = selectedSessions.find(item =>
+            !item.id || (item.editable && String(item.status || "").toLowerCase() === "scheduled")
+        );
+        if (firstEditableSession) {
+            if (sharedStartInput) sharedStartInput.value = firstEditableSession.start_time || "00:00";
+            if (sharedEndInput) sharedEndInput.value = firstEditableSession.end_time || "00:00";
+        }
 
         const today = new Date();
         let displayedMonth = new Date(
@@ -786,38 +866,25 @@ document.addEventListener("DOMContentLoaded", function () {
                     })
                     : item.date;
 
+                const status = String(item.status || "NEW").toLowerCase();
+                const isEditable = !item.id || (item.editable && status === "scheduled");
+                const attendanceLabel = item.attendance ? ` · Attendance: ${escapeHtml(item.attendance)}` : "";
                 return `
-                    <div class="session-entry" data-session-date="${escapeHtml(item.date)}">
-                        <div class="d-flex justify-content-between align-items-center mb-2">
-                            <span class="session-date-label">
-                                ${escapeHtml(readableDate)}
-                            </span>
-
-                            <button type="button"
-                                class="btn btn-sm btn-outline-danger remove-session"
-                                data-date="${escapeHtml(item.date)}">
-                                <i class="bi bi-x-lg"></i>
-                            </button>
+                    <div class="session-entry" data-session-date="${escapeHtml(item.date)}" data-session-id="${item.id || ""}">
+                        <div class="d-flex justify-content-between align-items-center mb-2 flex-wrap gap-2">
+                            <div>
+                                <span class="session-date-label">${escapeHtml(readableDate)}</span>
+                                <span class="session-status ${status}">${escapeHtml(item.status || "New")}</span>
+                                <div class="small text-muted">${escapeHtml(item.start_time)} – ${escapeHtml(item.end_time)}${attendanceLabel}</div>
+                            </div>
+                            ${item.id && isEditable ? '<span class="small text-primary">Upcoming · editable</span>' : item.id ? '<span class="small text-muted">Historical · locked</span>' : '<button type="button" class="btn btn-sm btn-outline-danger remove-session" data-date="' + escapeHtml(item.date) + '"><i class="bi bi-x-lg"></i> Remove</button>'}
                         </div>
-
+                        ${isEditable ? `
                         <div class="row g-2">
-                            <div class="col-6">
-                                <label class="form-label small">Start Time</label>
-                                <input type="time"
-                                    class="form-control form-control-sm session-start"
-                                    value="${escapeHtml(item.start_time)}"
-                                    required>
-                            </div>
-
-                            <div class="col-6">
-                                <label class="form-label small">End Time</label>
-                                <input type="time"
-                                    class="form-control form-control-sm session-end"
-                                    value="${escapeHtml(item.end_time)}"
-                                    required>
-                            </div>
-                        </div>
-
+                            ${item.id ? `<div class="col-12"><label class="form-label small">Reschedule date</label><input type="date" class="form-control form-control-sm session-reschedule-date" value="${escapeHtml(item.date)}" min="${escapeHtml(startInput.value)}" max="${escapeHtml(endInput.value)}"></div>` : ""}
+                            <div class="col-6"><label class="form-label small">Start Time</label><input type="time" class="form-control form-control-sm session-start" value="${escapeHtml(item.start_time)}" required></div>
+                            <div class="col-6"><label class="form-label small">End Time</label><input type="time" class="form-control form-control-sm session-end" value="${escapeHtml(item.end_time)}" required></div>
+                        </div>` : ""}
                         <div class="session-time-error text-danger small mt-1"></div>
                     </div>
                 `;
@@ -853,8 +920,8 @@ document.addEventListener("DOMContentLoaded", function () {
                 calendarDays.appendChild(blank);
             }
 
-            const selectedDates = new Set(
-                selectedSessions.map(item => item.date)
+            const sessionsByDate = new Map(
+                selectedSessions.map(item => [item.date, item])
             );
 
             for (let day = 1; day <= totalDays; day++) {
@@ -867,20 +934,29 @@ document.addEventListener("DOMContentLoaded", function () {
                 button.textContent = day;
                 button.className = "calendar-day";
 
-                if (selectedDates.has(dateString)) {
-                    button.classList.add("selected");
+                const existingSession = sessionsByDate.get(dateString);
+                if (existingSession) {
+                    button.classList.add("has-session");
+                    const statusClass = String(existingSession.status || "scheduled").toLowerCase();
+                    button.classList.add("status-" + statusClass);
+                    button.title = `${existingSession.status || "Scheduled"}${existingSession.attendance ? " · " + existingSession.attendance : ""} · ${existingSession.start_time}-${existingSession.end_time}`;
                 }
 
                 if (dateString === formatDate(today)) {
                     button.classList.add("today");
                 }
 
-                if (!isWithinRange(dateString)) {
+                if (!isWithinRange(dateString) && !existingSession) {
                     button.disabled = true;
-                    button.title = "Outside the selected schedule range";
+                    button.title = "Extend the schedule validity range before adding a class here";
                 }
 
                 button.addEventListener("click", function () {
+                    if (existingSession) {
+                        const entry = sessionList.querySelector(`[data-session-id="${existingSession.id}"]`);
+                        if (entry) entry.scrollIntoView({behavior:"smooth", block:"center"});
+                        return;
+                    }
                     toggleDate(dateString);
                 });
 
@@ -913,14 +989,32 @@ document.addEventListener("DOMContentLoaded", function () {
             } else {
                 selectedSessions.push({
                     date: dateString,
-                    start_time: "10:00",
-                    end_time: "11:00"
+                    start_time: sharedStartInput?.value || "00:00",
+                    end_time: sharedEndInput?.value || "00:00"
                 });
             }
 
             renderCalendar();
             renderSessionList();
         }
+
+        function applySharedTimes() {
+            const startTime = sharedStartInput?.value || "00:00";
+            const endTime = sharedEndInput?.value || "00:00";
+            selectedSessions.forEach(function (item) {
+                const status = String(item.status || "NEW").toLowerCase();
+                const editable = !item.id || (item.editable && status === "scheduled");
+                if (editable) {
+                    item.start_time = startTime;
+                    item.end_time = endTime;
+                }
+            });
+            renderSessionList();
+            renderCalendar();
+        }
+
+        sharedStartInput?.addEventListener("change", applySharedTimes);
+        sharedEndInput?.addEventListener("change", applySharedTimes);
 
         startInput.addEventListener("change", function () {
             const start = parseDate(startInput.value);
@@ -1001,6 +1095,29 @@ document.addEventListener("DOMContentLoaded", function () {
             );
 
             if (!session) return;
+
+            if (event.target.classList.contains("session-reschedule-date")) {
+                const nextDate = event.target.value;
+                if (!nextDate || !isWithinRange(nextDate)) {
+                    event.target.setCustomValidity("Reschedule date must be within the schedule validity range.");
+                    event.target.reportValidity();
+                    event.target.value = session.date;
+                    return;
+                }
+                const duplicate = selectedSessions.some(item => item !== session && item.date === nextDate);
+                if (duplicate) {
+                    event.target.setCustomValidity("A class already exists on this date.");
+                    event.target.reportValidity();
+                    event.target.value = session.date;
+                    return;
+                }
+                event.target.setCustomValidity("");
+                session.date = nextDate;
+                entry.dataset.sessionDate = nextDate;
+                renderCalendar();
+                renderSessionList();
+                return;
+            }
 
             if (event.target.classList.contains("session-start")) {
                 session.start_time = event.target.value;

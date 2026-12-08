@@ -203,65 +203,13 @@
                                 Open Live Classroom
                             </a>
 
-                            <form
-                                method="post"
-                                action="{% url 'attendance:complete_class' item.session.pk %}"
-                            >
-                                {% csrf_token %}
 
-                                <button type="submit" class="dashboard-action-success">
-                                    <i class="bi bi-check2-circle"></i>
-                                    Complete Class
-                                </button>
-                            </form>
 
                         {% elif item.session.status == "COMPLETED" %}
-
-                            {% if item.session.attendance %}
-
-                                <span class="dashboard-attendance-info">
-                                    <i class="bi bi-check-circle"></i>
-
-                                    Attendance:
-                                    {{ item.session.attendance.get_status_display }}
-                                </span>
-
-                            {% else %}
-
-                                <form
-                                    method="post"
-                                    action="{% url 'attendance:mark_attendance' item.session.pk %}"
-                                    class="dashboard-attendance-form"
-                                >
-
-                                    {% csrf_token %}
-
-                                    <select
-                                        name="status"
-                                        class="form-select"
-                                        required
-                                    >
-                                        <option value="">Select attendance</option>
-                                        <option value="PRESENT">Present</option>
-                                        <option value="ABSENT">Absent</option>
-                                    </select>
-
-                                    <input
-                                        type="text"
-                                        name="notes"
-                                        class="form-control"
-                                        placeholder="Optional notes"
-                                    >
-
-                                    <button type="submit" class="dashboard-action-success">
-                                        <i class="bi bi-save"></i>
-                                        Save Attendance
-                                    </button>
-
-                                </form>
-
-                            {% endif %}
-
+                            <span class="dashboard-attendance-info">
+                                <i class="bi bi-check-circle"></i>
+                                Attendance: {{ item.session.attendance.get_status_display|default:"Pending" }}
+                            </span>
                         {% endif %}
 
                     </div>

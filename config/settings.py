@@ -188,7 +188,7 @@ LIVEKIT_API_SECRET = env("LIVEKIT_API_SECRET", default="")
 
 LIVEKIT_TOKEN_TTL_MINUTES = env.int(
     "LIVEKIT_TOKEN_TTL_MINUTES",
-    default=45
+    default=120
 )
 
 # ---------------------------------------------------------------------------
@@ -200,3 +200,14 @@ LOGGING = {
     "handlers": {"console": {"class": "logging.StreamHandler"}},
     "root": {"handlers": ["console"], "level": env("DJANGO_LOG_LEVEL", default="INFO")},
 }
+
+
+# ---------------------------------------------------------------------------
+# PhonePe Standard Checkout V2
+# ---------------------------------------------------------------------------
+PHONEPE_ENV = env("PHONEPE_ENV", default="SANDBOX").upper()
+PHONEPE_CLIENT_ID = env("PHONEPE_CLIENT_ID", default="")
+PHONEPE_CLIENT_VERSION = env("PHONEPE_CLIENT_VERSION", default="")
+PHONEPE_CLIENT_SECRET = env("PHONEPE_CLIENT_SECRET", default="")
+PHONEPE_WEBHOOK_USERNAME = env("PHONEPE_WEBHOOK_USERNAME", default="")
+PHONEPE_WEBHOOK_PASSWORD = env("PHONEPE_WEBHOOK_PASSWORD", default="")

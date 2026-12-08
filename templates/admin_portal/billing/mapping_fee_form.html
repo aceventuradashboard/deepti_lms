@@ -1,7 +1,49 @@
 {% extends "admin_base.html" %}
-{% block title %}Create Fee Report{% endblock %}
-{% block page_title %}Create Fee Report{% endblock %}
+{% block title %}Student Fee Profile{% endblock %}
+{% block page_title %}Student Fee Profile{% endblock %}
 {% block page_subtitle %}<p class="page-subtitle">{{ mapping.student }} · {{ mapping.subject }} · {{ mapping.teacher }}</p>{% endblock %}
 {% block content %}
-<div class="card border-0 shadow-sm"><div class="card-body p-4"><form method="post">{% csrf_token %}<input type="hidden" name="academic_mapping" value="{{ mapping.pk }}"><div class="row g-3"><div class="col-md-6"><label class="form-label">Billing period from</label><input type="date" name="start_date" class="form-control" required></div><div class="col-md-6"><label class="form-label">Billing period to</label><input type="date" name="end_date" class="form-control" required></div><div class="col-md-6"><label class="form-label">Payment due date</label><input type="date" name="notification_date" class="form-control" required></div><div class="col-12"><label class="form-label">Message to parent</label><textarea name="parent_message" class="form-control" rows="3" placeholder="Your fee statement is ready. Please complete the payment."></textarea></div></div><div class="mt-4 d-flex gap-2"><button class="btn btn-primary">Create Fee Report</button><a href="{% url 'billing:cycle_list' %}" class="btn btn-light">Cancel</a></div></form></div></div>
+<style>.profile-panel{background:#fff;border:1px solid #e7edf3;border-radius:14px}.muted-label{font-size:12px;color:#64748b}.profile-value{font-size:22px;font-weight:700;color:#1e293b}</style>
+{% if messages %}{% for message in messages %}<div class="alert alert-{{ message.tags }}">{{ message }}</div>{% endfor %}{% endif %}
+<div class="profile-panel p-4 mb-4">
+  <div class="d-flex justify-content-between flex-wrap gap-3">
+    <div><div class="muted-label">STUDENT COURSE PROFILE</div><h4 class="mb-1">{{ mapping.student }}</h4><div class="text-muted">{{ mapping.subject }} · {{ mapping.teacher }}</div></div>
+    <div class="text-md-end"><div class="muted-label">Available advance balance</div><div class="profile-value text-success">₹{{ advance_balance|floatformat:2 }}</div></div>
+  </div>
+  <hr>
+  <div class="row g-3">
+    <div class="col-md-4"><div class="muted-label">Fee per attended session</div><div class="fw-semibold">₹{{ mapping.fee_per_session|default:"0.00" }}</div></div>
+    <div class="col-md-4"><div class="muted-label">Advance entered at enrolment</div><div class="fw-semibold">₹{{ mapping.enrollment_advance_amount|default:"0.00" }}</div></div>
+    <div class="col-md-4"><div class="muted-label">Collection frequency</div><div class="fw-semibold">Monthly</div></div>
+  </div>
+</div>
+<div class="profile-panel p-4 mb-4">
+  <h5 class="fw-bold mb-1">Create monthly fee statement</h5>
+  <p class="text-muted small">Choose the month and parent sharing date. The fee is calculated from attended sessions only, with available enrolment advance applied automatically.</p>
+  <form method="post" action="{% url 'billing:cycle_create' %}" class="row g-3 align-items-end">{% csrf_token %}
+    <input type="hidden" name="academic_mapping" value="{{ mapping.pk }}">
+    <div class="col-md-4"><label class="form-label">Billing month</label><input type="month" name="month" class="form-control" required></div>
+    <div class="col-md-4"><label class="form-label">Share with parent on</label><input type="date" name="notification_date" class="form-control" required></div>
+    <div class="col-md-4"><label class="form-label">Share time (optional)</label><input type="time" name="notification_time" class="form-control"></div>
+    <div class="col-12"><label class="form-label">Message to parent (optional)</label><textarea name="parent_message" class="form-control" rows="2" placeholder="Your monthly fee statement is ready."></textarea></div>
+    <div class="col-12"><button class="btn btn-primary px-4">Create Monthly Statement</button><a href="{% url 'billing:cycle_list' %}" class="btn btn-light border ms-2">Back to Fee Management</a></div>
+  </form>
+</div>
+<div class="profile-panel">
+  <div class="p-3 border-bottom"><h5 class="fw-bold mb-0">Monthly fee history</h5></div>
+  <div class="table-responsive"><table class="table table-hover align-middle mb-0">
+    <thead><tr><th>Billing month</th><th>Compensation</th><th>Advance applied</th><th>Parent payable</th><th>Sharing date</th><th>Status</th><th></th></tr></thead>
+    <tbody>{% for cycle in cycles %}
+      <tr>
+        <td class="fw-semibold">{{ cycle.start_date|date:"F Y" }}</td>
+        <td>{% if cycle.statement %}₹{{ cycle.statement.gross_amount|floatformat:2 }}{% else %}—{% endif %}</td>
+        <td>{% if cycle.statement %}₹{{ cycle.statement.advance_applied|floatformat:2 }}{% else %}—{% endif %}</td>
+        <td>{% if cycle.statement %}₹{{ cycle.statement.net_payable|floatformat:2 }}{% else %}—{% endif %}</td>
+        <td>{{ cycle.notification_date|date:"d M Y"|default:"—" }}{% if cycle.notification_time %}<small class="d-block text-muted">{{ cycle.notification_time|time:"h:i A" }}</small>{% endif %}</td>
+        <td>{% if cycle.status == "NOTIFIED" %}<span class="badge text-bg-info">Shared</span>{% elif cycle.status == "APPROVED" %}<span class="badge text-bg-primary">Approved / Scheduled</span>{% elif cycle.status == "GENERATED" %}<span class="badge text-bg-warning">Generated</span>{% else %}<span class="badge text-bg-light">Open</span>{% endif %}</td>
+        <td><a class="btn btn-sm btn-outline-primary" href="{% url 'billing:cycle_detail' cycle.pk %}">Open</a></td>
+      </tr>
+    {% empty %}<tr><td colspan="7" class="text-center text-muted py-4">No monthly statements yet.</td></tr>{% endfor %}</tbody>
+  </table></div>
+</div>
 {% endblock %}

@@ -203,6 +203,33 @@ class StudentSubjectTeacherForm(forms.ModelForm):
         # Advance is optional. Blank input means zero advance.
         self.fields["enrollment_advance_amount"].required = False
 
+        # On edit, load the complete session history into the calendar.
+        # The hidden JSON is the editing payload; the database remains the
+        # source of truth for status and attendance when saving.
+        if self.instance and self.instance.pk and not self.is_bound:
+            timetable = getattr(self.instance, "timetable", None)
+            if timetable:
+                self.fields["valid_from"].initial = timetable.valid_from
+                self.fields["valid_until"].initial = timetable.valid_until
+                persisted = []
+                sessions = ClassSession.objects.filter(
+                    timetable_slot__timetable=timetable
+                ).select_related("attendance").order_by(
+                    "scheduled_date", "start_time"
+                )
+                for session in sessions:
+                    attendance = getattr(session, "attendance", None)
+                    persisted.append({
+                        "id": session.pk,
+                        "date": session.scheduled_date.isoformat(),
+                        "start_time": session.start_time.strftime("%H:%M"),
+                        "end_time": session.end_time.strftime("%H:%M"),
+                        "status": session.status,
+                        "attendance": attendance.status if attendance else "",
+                        "editable": session.status == ClassSessionStatus.SCHEDULED,
+                    })
+                self.fields["sessions_data"].initial = persisted
+
     def clean_enrollment_advance_amount(self):
         amount = self.cleaned_data.get("enrollment_advance_amount")
 
@@ -310,17 +337,29 @@ class StudentSubjectTeacherForm(forms.ModelForm):
 
             seen_dates.add(parsed_date)
 
-            if valid_from and parsed_date < valid_from:
-                self.add_error(
-                    "sessions_data",
-                    f"Session {index + 1} is before the schedule start date."
-                )
+            # Historical records remain visible even if the administrator
+            # extends/restarts the active scheduling period. Apply the range
+            # only to new sessions and sessions being moved to another date.
+            session_id = session.get("id")
+            is_historical = bool(
+                session_id and session.get("status") in {
+                    ClassSessionStatus.COMPLETED,
+                    ClassSessionStatus.CANCELLED,
+                    ClassSessionStatus.MISSED,
+                }
+            )
+            if not is_historical:
+                if valid_from and parsed_date < valid_from:
+                    self.add_error(
+                        "sessions_data",
+                        f"Session {index + 1} is before the schedule start date."
+                    )
 
-            if valid_until and parsed_date > valid_until:
-                self.add_error(
-                    "sessions_data",
-                    f"Session {index + 1} is after the schedule end date."
-                )
+                if valid_until and parsed_date > valid_until:
+                    self.add_error(
+                        "sessions_data",
+                        f"Session {index + 1} is after the schedule end date."
+                    )
 
         return cleaned_data
 

@@ -1,0 +1,5 @@
+<div class="d-flex flex-wrap gap-2 mb-4">
+<a class="btn {% if report_tab == 'fees' %}btn-primary{% else %}btn-outline-secondary{% endif %}" href="{% url 'billing:fee_report' %}">Fee Report</a>
+<a class="btn {% if report_tab == 'students' %}btn-primary{% else %}btn-outline-secondary{% endif %}" href="{% url 'billing:student_report' %}">Student Report</a>
+<a class="btn {% if report_tab == 'teachers' %}btn-primary{% else %}btn-outline-secondary{% endif %}" href="{% url 'billing:teacher_report' %}">Teacher Report</a>
+</div>

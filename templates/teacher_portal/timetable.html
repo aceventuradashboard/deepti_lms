@@ -368,16 +368,11 @@
 
                                                 {% elif item.session.status == "STARTED" %}
 
-                                                    <form method="post"
-                                                          action="{% url 'attendance:complete_class' item.session.pk %}">
-                                                        {% csrf_token %}
-
-                                                        <button type="submit"
-                                                                class="timetable-action-btn complete">
-                                                            <i class="bi bi-check2"></i>
-                                                            Complete
-                                                        </button>
-                                                    </form>
+                                                    <a href="{% url 'meetings:teacher_classroom' item.session.pk %}"
+                                                       class="timetable-action-btn start">
+                                                        <i class="bi bi-camera-video-fill"></i>
+                                                        Return to class
+                                                    </a>
 
                                                 {% elif item.session.status == "COMPLETED" %}
 

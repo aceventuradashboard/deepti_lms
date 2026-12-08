@@ -1,24 +1,77 @@
 {% extends "admin_base.html" %}
-{% block title %}Fee Report{% endblock %}
-{% block page_title %}Fee Report{% endblock %}
-{% block page_subtitle %}<p class="page-subtitle">All student fee statements and parent payment confirmations in one place.</p>{% endblock %}
+{% block title %}Fee Management{% endblock %}
+{% block page_title %}Fee Management{% endblock %}
+{% block page_subtitle %}<p class="page-subtitle">Manage each child's course fee profile, monthly statements, advances and parent payments.</p>{% endblock %}
 {% block content %}
 {% if messages %}{% for message in messages %}<div class="alert alert-{{ message.tags }} alert-dismissible fade show">{{ message }}<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>{% endfor %}{% endif %}
-<div class="card border-0 shadow-sm mb-4"><div class="card-body"><form method="get" class="row g-2"><div class="col-md-6"><input class="form-control" name="q" value="{{ search }}" placeholder="Search child or course"></div><div class="col-md-3"><select class="form-select" name="status"><option value="">All statuses</option><option value="PENDING" {% if status_filter == 'PENDING' %}selected{% endif %}>Pending</option><option value="RECEIPT_SUBMITTED" {% if status_filter == 'RECEIPT_SUBMITTED' %}selected{% endif %}>Receipt submitted</option><option value="PAID" {% if status_filter == 'PAID' %}selected{% endif %}>Paid</option></select></div><div class="col-md-3"><button class="btn btn-primary w-100">Filter</button></div></form></div></div>
-<div class="card border-0 shadow-sm mb-4"><div class="card-header bg-white"><h5 class="mb-0">Student Fee Report</h5></div><div class="card-body"><div class="table-responsive"><table class="table table-hover align-middle"><thead><tr><th>Child</th><th>Course</th><th>Teacher</th><th>Billing period</th><th>Bill amount</th><th>Parent payment</th><th>Confirmation</th><th></th></tr></thead><tbody>
-{% for row in report_rows %}
-  {% with cycle=row.cycle mapping=row.mapping %}
-  <tr>
-    <td><a href="{% if cycle %}{% url 'billing:cycle_detail' cycle.pk %}{% else %}{% url 'billing:mapping_fee_form' mapping.pk %}{% endif %}" class="fw-semibold text-decoration-none">{{ mapping.student }}</a></td>
-    <td>{{ mapping.subject }}</td><td>{{ mapping.teacher }}</td>
-    <td>{% if cycle %}{{ cycle.start_date|date:"d M Y" }} – {{ cycle.end_date|date:"d M Y" }}{% else %}—{% endif %}</td>
-    <td>{% if cycle.statement %}₹{{ cycle.statement.net_payable|floatformat:2 }}{% else %}Not generated{% endif %}</td>
-    <td>{% if cycle.statement.payment.status == 'RECEIPT_SUBMITTED' %}<span class="badge bg-warning text-dark">Receipt submitted</span>{% elif cycle.statement.payment.status == 'PAID' %}<span class="badge bg-success">Paid</span>{% elif cycle.statement.payment.status == 'REJECTED' %}<span class="badge bg-danger">Receipt rejected</span>{% elif cycle.status == 'APPROVED' or cycle.status == 'NOTIFIED' %}<span class="badge bg-secondary">Pending</span>{% else %}<span class="badge bg-light text-dark">Not generated</span>{% endif %}</td>
-    <td>{% if cycle.statement.payment.status == 'PAID' %}Confirmed{% elif cycle.statement.payment.status == 'RECEIPT_SUBMITTED' %}Awaiting Admin{% else %}—{% endif %}</td>
-    <td><a class="btn btn-sm btn-outline-primary" href="{% if cycle %}{% url 'billing:cycle_detail' cycle.pk %}{% else %}{% url 'billing:mapping_fee_form' mapping.pk %}{% endif %}">{% if cycle %}Open{% else %}Generate{% endif %}</a></td>
-  </tr>
-  {% endwith %}
-{% empty %}<tr><td colspan="8" class="text-center text-muted py-4">No students found for these filters.</td></tr>{% endfor %}
-</tbody></table></div></div></div>
-<div class="card border-0 shadow-sm"><div class="card-header bg-white"><h5 class="mb-0">Payment details shown to parents</h5></div><div class="card-body"><form method="post" enctype="multipart/form-data">{% csrf_token %}<input type="hidden" name="form_type" value="payment_instructions"><div class="row g-3"><div class="col-md-4"><label class="form-label">Account holder</label><input name="account_name" class="form-control" value="{{ instructions.account_name }}"></div><div class="col-md-4"><label class="form-label">Bank name</label><input name="bank_name" class="form-control" value="{{ instructions.bank_name }}"></div><div class="col-md-4"><label class="form-label">Account number</label><input name="account_number" class="form-control" value="{{ instructions.account_number }}"></div><div class="col-md-4"><label class="form-label">IFSC</label><input name="ifsc_code" class="form-control" value="{{ instructions.ifsc_code }}"></div><div class="col-md-4"><label class="form-label">Branch</label><input name="branch" class="form-control" value="{{ instructions.branch }}"></div><div class="col-md-4"><label class="form-label">UPI ID</label><input name="upi_id" class="form-control" value="{{ instructions.upi_id }}"></div><div class="col-md-6"><label class="form-label">QR code image</label><input type="file" name="qr_code" class="form-control" accept="image/*">{% if instructions.qr_code %}<small class="text-muted">QR code already uploaded.</small>{% endif %}</div><div class="col-12"><button class="btn btn-outline-primary">Save Payment Details</button></div></div></form></div></div>
+<style>
+.fee-stat{background:#fff;border:1px solid #e7edf3;border-radius:13px;padding:16px;height:100%}
+.fee-stat small{display:block;color:#64748b;font-size:12px}.fee-stat strong{font-size:25px;color:#1e293b}
+.fee-surface{background:#fff;border:1px solid #e7edf3;border-radius:14px}
+.fee-table th{font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:#64748b;white-space:nowrap}
+.fee-table td{vertical-align:middle}
+</style>
+<div class="row g-3 mb-4">
+  <div class="col-6 col-lg-3"><div class="fee-stat"><small>Active fee profiles</small><strong>{{ report_rows|length }}</strong></div></div>
+  <div class="col-6 col-lg-3"><div class="fee-stat"><small>Billing periods</small><strong>{{ cycles.count }}</strong></div></div>
+  <div class="col-6 col-lg-3"><div class="fee-stat"><small>Receipt submitted</small><strong>{{ receipt_count }}</strong></div></div>
+  <div class="col-6 col-lg-3"><div class="fee-stat"><small>Payments confirmed</small><strong>{{ paid_count }}</strong></div></div>
+</div>
+<div class="fee-surface mb-4">
+  <div class="p-3 border-bottom"><form method="get" class="row g-2">
+    <div class="col-md-7"><input class="form-control" name="q" value="{{ search }}" placeholder="Search child or course"></div>
+    <div class="col-md-3"><select class="form-select" name="status"><option value="">All statuses</option><option value="PENDING" {% if status_filter == "PENDING" %}selected{% endif %}>Pending</option><option value="RECEIPT_SUBMITTED" {% if status_filter == "RECEIPT_SUBMITTED" %}selected{% endif %}>Receipt submitted</option><option value="PAID" {% if status_filter == "PAID" %}selected{% endif %}>Paid</option><option value="COVERED_BY_ADVANCE" {% if status_filter == "COVERED_BY_ADVANCE" %}selected{% endif %}>Covered by advance</option></select></div>
+    <div class="col-md-2"><button class="btn btn-primary w-100">Filter</button></div>
+  </form></div>
+  <div class="table-responsive"><table class="table table-hover fee-table mb-0">
+    <thead><tr><th>Child</th><th>Course</th><th>Teacher</th><th>Session fee</th><th>Available advance</th><th>Latest month</th><th>Latest status</th><th></th></tr></thead>
+    <tbody>
+    {% for row in report_rows %}
+      {% with mapping=row.mapping cycle=row.cycle %}
+      <tr>
+        <td class="fw-semibold">{{ mapping.student }}</td><td>{{ mapping.subject }}</td><td>{{ mapping.teacher }}</td>
+        <td>₹{{ mapping.fee_per_session|default:"0.00" }}</td><td>₹{{ row.advance_balance|floatformat:2 }}</td>
+        <td>{% if cycle %}{{ cycle.start_date|date:"M Y" }}{% else %}Not generated{% endif %}</td>
+        <td>
+          {% if cycle and cycle.statement %}
+            {# Payment settlement outcome takes priority over workflow status. #}
+            {% if cycle.statement.net_payable <= 0 %}
+              <span class="badge text-bg-success">Covered by Advance</span>
+            {% elif cycle.statement.payment.status == "PAID" %}
+              <span class="badge text-bg-success">Paid</span>
+            {% elif cycle.statement.payment.status == "RECEIPT_SUBMITTED" %}
+              <span class="badge text-bg-warning">Receipt submitted</span>
+            {% elif cycle.statement.payment.status == "REJECTED" %}
+              <span class="badge text-bg-danger">Receipt rejected</span>
+            {% elif cycle.statement.status == "NOTIFIED" %}
+              <span class="badge text-bg-info">Shared</span>
+            {% elif cycle.statement.status == "APPROVED" %}
+              <span class="badge text-bg-primary">Approved / Scheduled</span>
+            {% elif cycle.statement.status == "DRAFT" %}
+              <span class="badge text-bg-warning">Draft</span>
+            {% endif %}
+          {% else %}<span class="text-muted">No statement</span>{% endif %}
+        </td>
+        <td><a class="btn btn-sm btn-outline-primary" href="{% url 'billing:mapping_fee_form' mapping.pk %}">Manage profile</a></td>
+      </tr>
+      {% endwith %}
+    {% empty %}<tr><td colspan="8" class="text-center text-muted py-5">No active student-course enrolments found.</td></tr>{% endfor %}
+    </tbody>
+  </table></div>
+</div>
+<div class="fee-surface p-3">
+  <details>
+    <summary class="fw-semibold">Parent payment instructions</summary>
+    <form method="post" enctype="multipart/form-data" class="row g-3 mt-2">{% csrf_token %}<input type="hidden" name="form_type" value="payment_instructions">
+      <div class="col-md-4"><label class="form-label">Account holder</label><input name="account_name" class="form-control" value="{{ instructions.account_name }}"></div>
+      <div class="col-md-4"><label class="form-label">Bank name</label><input name="bank_name" class="form-control" value="{{ instructions.bank_name }}"></div>
+      <div class="col-md-4"><label class="form-label">Account number</label><input name="account_number" class="form-control" value="{{ instructions.account_number }}"></div>
+      <div class="col-md-4"><label class="form-label">IFSC</label><input name="ifsc_code" class="form-control" value="{{ instructions.ifsc_code }}"></div>
+      <div class="col-md-4"><label class="form-label">Branch</label><input name="branch" class="form-control" value="{{ instructions.branch }}"></div>
+      <div class="col-md-4"><label class="form-label">UPI ID</label><input name="upi_id" class="form-control" value="{{ instructions.upi_id }}"></div>
+      <div class="col-md-6"><label class="form-label">QR code</label><input type="file" name="qr_code" class="form-control" accept="image/*"></div>
+      <div class="col-12"><button class="btn btn-outline-primary">Save payment instructions</button></div>
+    </form>
+  </details>
+</div>
 {% endblock %}

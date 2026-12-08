@@ -148,3 +148,27 @@ def generate_participant_token(
     )
 
     return token.to_jwt()
+
+
+def create_session_room(session, teacher, created_by=None):
+    """Create/reuse the isolated LiveKit room assigned to one ClassSession."""
+    if session.livekit_room_name:
+        return session.livekit_room_name
+
+    room_name = f"teacher-{teacher.pk}-session-{session.pk}"
+    try:
+        async_to_sync(create_remote_room)(room_name)
+    except LiveKitConfigurationError:
+        raise
+    except Exception as exc:
+        # A retry after a successful LiveKit create but failed DB save can
+        # encounter an already-existing room. The stable name makes retries safe.
+        message = str(exc).lower()
+        if "already exists" not in message and "already_exists" not in message:
+            raise LiveKitServiceError(
+                "Unable to prepare the LiveKit room for this session."
+            ) from exc
+    if session.livekit_room_name != room_name:
+        session.livekit_room_name = room_name
+        session.save(update_fields=["livekit_room_name", "updated_at"])
+    return room_name

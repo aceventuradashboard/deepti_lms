@@ -7,6 +7,11 @@ app_name = "billing"
 
 urlpatterns = [
     path("receipt/<int:pk>/", billing_views.view_fee_receipt, name="receipt_view"),
+    path("receipt/generated/<int:pk>/", billing_views.generated_fee_receipt, name="generated_receipt_view"),
+    path("parent/fees/<int:pk>/phonepe/", billing_views.parent_start_phonepe_payment, name="phonepe_start"),
+    path("parent/phonepe/<int:pk>/check/", billing_views.parent_refresh_phonepe_payment, name="phonepe_check"),
+    path("phonepe/return/", billing_views.phonepe_return, name="phonepe_return"),
+    path("phonepe/webhook/", billing_views.phonepe_webhook, name="phonepe_webhook"),
     path("parent/fees/", billing_views.parent_fee_tab, name="parent_fees"),
     path("parent/fees/<int:pk>/receipt/", billing_views.parent_submit_fee_receipt, name="parent_fee_receipt"),
     path(
@@ -39,10 +44,5 @@ urlpatterns = [
         "admin/fees/statement/<int:pk>/approve/",
         billing_views.approve_statement_view,
         name="statement_approve",
-    ),
-    path(
-        "admin/fees/statement/<int:pk>/send/",
-        billing_views.send_fee_statement_to_parent,
-        name="statement_send",
     ),
 ]

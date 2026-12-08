@@ -3,7 +3,7 @@ import {
     Room,
     RoomEvent,
     Track,
-} from "https://cdn.jsdelivr.net/npm/livekit-client@2/dist/livekit-client.esm.mjs";
+} from "https://cdn.jsdelivr.net/npm/livekit-client@2.26.2/dist/livekit-client.esm.mjs";
 
 (() => {
     "use strict";
@@ -49,6 +49,8 @@ import {
     let screenEnabled = false;
 
     let toastTimeout = null;
+    const endClassDialog = document.getElementById("endClassDialog");
+    const endClassForm = document.getElementById("endClassForm");
 
     /*
      * Each participant can publish multiple video sources:
@@ -131,6 +133,78 @@ import {
             screenEnabled ? "bi bi-display-fill" : "bi bi-display";
 
         screenButton.classList.toggle("active", screenEnabled);
+    }
+
+    // -----------------------------------------
+    // SESSION PARTICIPANT PRESENCE
+    // -----------------------------------------
+
+    let presenceJoined = false;
+    let presenceLeaveSent = false;
+
+    async function recordPresence(eventName, keepalive = false) {
+        if (!config.presenceUrl) {
+            console.error("Participant presence URL is missing from classroom configuration.");
+            return false;
+        }
+
+        const body = new URLSearchParams({
+            event: eventName,
+            csrfmiddlewaretoken: config.csrfToken || "",
+        });
+
+        try {
+            const response = await fetch(config.presenceUrl, {
+                method: "POST",
+                credentials: "same-origin",
+                keepalive,
+                headers: {
+                    "X-CSRFToken": config.csrfToken || "",
+                    "Content-Type": "application/x-www-form-urlencoded",
+                    "X-Requested-With": "XMLHttpRequest",
+                    "Accept": "application/json",
+                },
+                body: body.toString(),
+            });
+            const result = await response.json().catch(() => ({}));
+            if (!response.ok || !result.success) {
+                console.error("Participant presence was not saved:", response.status, result);
+                return false;
+            }
+            return true;
+        } catch (error) {
+            console.error("Participant presence request failed:", error);
+            return false;
+        }
+    }
+
+    function recordPresenceOnPageExit() {
+        if (!presenceJoined || presenceLeaveSent || !config.presenceUrl) return;
+
+        presenceLeaveSent = true;
+        const body = new URLSearchParams({
+            event: "leave",
+            csrfmiddlewaretoken: config.csrfToken || "",
+        });
+
+        // sendBeacon is designed for page teardown and keeps the request alive.
+        if (navigator.sendBeacon) {
+            navigator.sendBeacon(
+                config.presenceUrl,
+                new Blob([body.toString()], { type: "application/x-www-form-urlencoded" })
+            );
+        } else {
+            fetch(config.presenceUrl, {
+                method: "POST",
+                credentials: "same-origin",
+                keepalive: true,
+                headers: {
+                    "X-CSRFToken": config.csrfToken || "",
+                    "Content-Type": "application/x-www-form-urlencoded",
+                },
+                body: body.toString(),
+            }).catch(error => console.warn("Could not submit page-exit presence:", error));
+        }
     }
 
     // -----------------------------------------
@@ -613,6 +687,10 @@ import {
 
         room.on(RoomEvent.Disconnected, () => {
             connected = false;
+            if (presenceJoined && !presenceLeaveSent) {
+                presenceLeaveSent = true;
+                recordPresence("leave");
+            }
 
             setConnectionStatus("Disconnected", "disconnected");
             setControlsEnabled(false);
@@ -671,6 +749,40 @@ import {
         updateCameraButton();
     }
 
+    function openTeacherEndFlow() {
+        if (!endClassDialog) { leaveClassroom(); return; }
+        endClassDialog.showModal();
+    }
+
+    async function submitAttendanceAndEndClass(event) {
+        event.preventDefault();
+        const selected = endClassForm.querySelector('input[name="attendance_status"]:checked');
+        const error = document.getElementById("attendanceError");
+        const button = document.getElementById("confirmEndClassButton");
+        if (!selected) { error.textContent = "Select Present or Absent before continuing."; return; }
+        button.disabled = true;
+        button.textContent = "Saving...";
+        error.textContent = "";
+        try {
+            const body = new URLSearchParams({ status: selected.value, notes: document.getElementById("attendanceNotes").value });
+            const response = await fetch(config.completeUrl, {
+                method: "POST", credentials: "same-origin",
+                headers: { "X-CSRFToken": config.csrfToken, "Content-Type": "application/x-www-form-urlencoded", "Accept": "application/json" },
+                body: body.toString()
+            });
+            const result = await response.json();
+            if (!response.ok || !result.success) throw new Error(result.message || "Could not confirm attendance.");
+            leaving = true;
+            if (room) await room.disconnect();
+            connected = false;
+            window.location.href = result.redirect_url || "/";
+        } catch (err) {
+            error.textContent = err.message;
+            button.disabled = false;
+            button.textContent = "Confirm attendance and end class";
+        }
+    }
+
     // -----------------------------------------
     // JOIN CLASSROOM
     // -----------------------------------------
@@ -721,6 +833,11 @@ import {
             );
 
             connected = true;
+            presenceLeaveSent = false;
+            presenceJoined = await recordPresence("join");
+            if (!presenceJoined) {
+                showToast("Connected, but attendance entry could not be saved. Please notify the administrator.");
+            }
 
             setConnectionStatus("Connected", "connected");
             setStageMessage("", false);
@@ -850,26 +967,19 @@ import {
     // -----------------------------------------
 
     async function leaveClassroom() {
+        if (config.isTeacher) { openTeacherEndFlow(); return; }
         if (leaving) return;
-
         leaving = true;
         setControlsEnabled(false);
-
-        if (room) {
-            try {
-                await room.disconnect();
-            } catch (error) {
-                console.error("Error disconnecting:", error);
-            }
+        if (presenceJoined && !presenceLeaveSent) {
+            const saved = await recordPresence("leave");
+            if (saved) presenceLeaveSent = true;
         }
-
+        if (room) { try { await room.disconnect(); } catch (error) { console.error("Error disconnecting:", error); } }
         connected = false;
-
         clearAllVideoTiles();
-
         setConnectionStatus("You left the classroom", "disconnected");
         setStageMessage("You have left the classroom.");
-
         window.location.href = "/";
     }
 
@@ -891,15 +1001,44 @@ import {
 
     leaveButton.addEventListener("click", leaveClassroom);
     leaveControlButton.addEventListener("click", leaveClassroom);
+    if (endClassDialog) {
+        document.getElementById("stayInClassButton").addEventListener("click", () => endClassDialog.close());
+        document.getElementById("proceedAttendanceButton").addEventListener("click", async () => {
+            document.getElementById("attendanceConfirmation").hidden = false;
+            document.getElementById("proceedAttendanceButton").hidden = true;
+            document.getElementById("stayInClassButton").hidden = true;
+            try {
+                const response = await fetch(config.participantSummaryUrl, { credentials: "same-origin" });
+                const data = await response.json();
+                if (data.success) {
+                    const teacher = data.participants.teacher || {};
+                    const student = data.participants.student || {};
+                    document.getElementById("teacherTimeIn").textContent = teacher.time_in || "Not recorded";
+                    document.getElementById("teacherTimeOut").textContent = "Captured on confirmation";
+                    document.getElementById("studentTimeIn").textContent = student.time_in || "Not joined";
+                    document.getElementById("studentTimeOut").textContent = student.time_out || "Not recorded / still connected";
+                }
+            } catch (error) { console.warn("Could not load participant times", error); }
+        });
+        endClassDialog.addEventListener("cancel", event => event.preventDefault());
+        endClassForm.addEventListener("cancel", event => event.preventDefault());
+        endClassForm.addEventListener("submit", submitAttendanceAndEndClass);
+        endClassForm.querySelectorAll('input[name="attendance_status"]').forEach(input => {
+            input.addEventListener("change", () => { document.getElementById("confirmEndClassButton").disabled = false; });
+        });
+    }
 
     chatToggleButton.addEventListener("click", toggleChat);
     closeChatButton.addEventListener("click", toggleChat);
 
     chatForm.addEventListener("submit", sendChatMessage);
 
-    window.addEventListener("beforeunload", () => {
-        if (room) {
-            room.disconnect();
+    window.addEventListener("pagehide", recordPresenceOnPageExit);
+
+    window.addEventListener("beforeunload", event => {
+        if (config.isTeacher && connected && !leaving) {
+            event.preventDefault();
+            event.returnValue = "Attendance must be confirmed before leaving this class.";
         }
     });
 

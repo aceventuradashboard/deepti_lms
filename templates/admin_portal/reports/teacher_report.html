@@ -1,0 +1,195 @@
+{% extends "admin_base.html" %}
+{% load static %}
+
+{% block title %}Teacher Report{% endblock %}
+{% block page_title %}Report Management{% endblock %}
+{% block page_subtitle %}
+<p class="page-subtitle">Check teacher availability for a day or review monthly teaching workload.</p>
+{% endblock %}
+
+{% block content %}
+<style>
+.report-wrap{color:#263449}
+.report-panel{background:#fff;border:1px solid #e6ebf1;border-radius:14px;padding:18px;margin-bottom:18px}
+.report-tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.report-tabs a{padding:9px 15px;border:1px solid #dce3eb;border-radius:9px;text-decoration:none;color:#475569;font-weight:600;font-size:13px}
+.report-tabs a.active{background:#173b67;color:#fff;border-color:#173b67}
+.report-filter label{font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:#64748b;font-weight:700;margin-bottom:6px}
+.report-filter .form-control,.report-filter .form-select{min-height:42px;border-color:#dce3eb}
+.report-stat{border:1px solid #e8edf2;border-radius:11px;padding:14px;height:100%;background:#fff}
+.report-stat strong{font-size:25px;display:block;line-height:1.25}
+.report-stat span{font-size:12px;color:#64748b}
+.teacher-row{border:1px solid #e8edf2;border-radius:12px;padding:16px;margin-bottom:12px}
+.teacher-row:last-child{margin-bottom:0}
+.teacher-name{font-weight:700;color:#1e293b}
+.teacher-meta{font-size:12px;color:#64748b}
+.state-pill{display:inline-block;border-radius:30px;padding:5px 10px;font-size:11px;font-weight:700}
+.state-free{background:#e5f5ed;color:#087443}
+.state-busy{background:#fff1d9;color:#9a5b00}
+.gap-chip{display:inline-block;background:#e8f6ef;color:#087443;border:1px solid #c9ead8;border-radius:7px;padding:6px 9px;margin:5px 5px 0 0;font-size:12px;font-weight:600}
+.class-line{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-top:1px solid #f0f2f5;font-size:12px}
+.class-line:first-child{border-top:0}
+.class-info{color:#475569}
+.empty-report{padding:28px;text-align:center;color:#64748b;background:#f8fafc;border-radius:10px}
+@media(max-width:700px){.class-line{display:block}.class-line .class-info{display:block;margin-top:4px}}
+</style>
+
+<div class="report-wrap">
+  <div class="report-tabs">
+    <a href="{% url 'accounts:report_management' %}">All reports</a>
+    <a href="#" class="active">Teacher Report</a>
+  </div>
+
+  <div class="report-panel">
+    <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-3">
+      <div>
+        <h5 class="mb-1 fw-bold">Teacher availability</h5>
+        <div class="text-muted small">Choose a date to see who is booked and where free time remains.</div>
+      </div>
+      <div class="btn-group btn-group-sm" role="group" aria-label="Report view">
+        <a class="btn {% if view_mode == 'daily' %}btn-primary{% else %}btn-outline-secondary{% endif %}"
+           href="?view=daily&date={{ selected_date|date:'Y-m-d' }}&teacher={{ selected_teacher_id }}&start_time={{ window_start|time:'H:i' }}&end_time={{ window_end|time:'H:i' }}">Daily availability</a>
+        <a class="btn {% if view_mode == 'monthly' %}btn-primary{% else %}btn-outline-secondary{% endif %}"
+           href="?view=monthly&month={{ month_value }}">Monthly workload</a>
+      </div>
+    </div>
+
+    <form method="get" class="row g-3 align-items-end report-filter">
+      <input type="hidden" name="view" value="{{ view_mode }}">
+      {% if view_mode == "daily" %}
+        <div class="col-12 col-md-3">
+          <label for="report-date">Date</label>
+          <input id="report-date" class="form-control" type="date" name="date" value="{{ selected_date|date:'Y-m-d' }}">
+        </div>
+      {% else %}
+        <div class="col-12 col-md-3">
+          <label for="report-month">Month</label>
+          <input id="report-month" class="form-control" type="month" name="month" value="{{ month_value }}">
+        </div>
+      {% endif %}
+      <div class="col-12 col-md-3">
+        <label for="report-teacher">Teacher</label>
+        <select id="report-teacher" class="form-select" name="teacher">
+          <option value="">All teachers</option>
+          {% for teacher in teacher_options %}
+            <option value="{{ teacher.pk }}" {% if selected_teacher_id == teacher.pk|stringformat:"s" %}selected{% endif %}>
+              {{ teacher.user.get_full_name|default:teacher.user.email }}
+            </option>
+          {% endfor %}
+        </select>
+      </div>
+      {% if view_mode == "daily" %}
+        <div class="col-6 col-md-2">
+          <label for="start-time">Window starts</label>
+          <input id="start-time" class="form-control" type="time" name="start_time" value="{{ window_start|time:'H:i' }}">
+        </div>
+        <div class="col-6 col-md-2">
+          <label for="end-time">Window ends</label>
+          <input id="end-time" class="form-control" type="time" name="end_time" value="{{ window_end|time:'H:i' }}">
+        </div>
+        <div class="col-12 col-md-2">
+          <label for="availability">Availability</label>
+          <select id="availability" class="form-select" name="availability">
+            <option value="all" {% if availability_filter == "all" %}selected{% endif %}>All</option>
+            <option value="available" {% if availability_filter == "available" %}selected{% endif %}>Has free time</option>
+            <option value="busy" {% if availability_filter == "busy" %}selected{% endif %}>Fully booked</option>
+          </select>
+        </div>
+      {% endif %}
+      <div class="col-12 d-flex gap-2">
+        <button class="btn btn-primary px-4" type="submit">Apply filters</button>
+        <a class="btn btn-light border" href="{% url 'accounts:admin_teacher_report' %}?view={{ view_mode }}">Reset</a>
+      </div>
+    </form>
+  </div>
+
+  {% if view_mode == "daily" %}
+    <div class="row g-3 mb-3">
+      <div class="col-6 col-lg-3"><div class="report-stat"><strong>{{ total_teachers }}</strong><span>Teachers shown</span></div></div>
+      <div class="col-6 col-lg-3"><div class="report-stat"><strong>{{ total_classes }}</strong><span>Classes scheduled</span></div></div>
+      <div class="col-6 col-lg-3"><div class="report-stat"><strong class="text-success">{{ available_count }}</strong><span>Teachers with free time</span></div></div>
+      <div class="col-6 col-lg-3"><div class="report-stat"><strong class="text-warning">{{ busy_count }}</strong><span>Fully booked in this window</span></div></div>
+    </div>
+
+    <div class="report-panel">
+      <div class="d-flex justify-content-between flex-wrap gap-2 mb-3">
+        <div>
+          <h6 class="fw-bold mb-1">{{ selected_date|date:"l, d F Y" }}</h6>
+          <div class="small text-muted">Planning window: {{ window_start|time:"h:i A" }} – {{ window_end|time:"h:i A" }}</div>
+        </div>
+        <span class="small text-muted align-self-center">A free gap of 30 minutes or more is shown.</span>
+      </div>
+
+      {% for row in rows %}
+        <div class="teacher-row">
+          <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-2">
+            <div>
+              <div class="teacher-name">{{ row.teacher.user.get_full_name|default:row.teacher.user.email }}</div>
+              <div class="teacher-meta">{{ row.class_count }} class{{ row.class_count|pluralize }} scheduled</div>
+            </div>
+            {% if row.available %}
+              <span class="state-pill state-free">Free time available</span>
+            {% else %}
+              <span class="state-pill state-busy">Fully booked</span>
+            {% endif %}
+          </div>
+
+          <div class="small fw-semibold text-secondary mb-1">FREE TIME</div>
+          {% if row.free_gaps %}
+            {% for gap in row.free_gaps %}
+              <span class="gap-chip">{{ gap.start|time:"h:i A" }} – {{ gap.end|time:"h:i A" }}</span>
+            {% endfor %}
+          {% else %}
+            <div class="small text-muted mb-2">No free gap of 30 minutes or more in this planning window.</div>
+          {% endif %}
+
+          <div class="small fw-semibold text-secondary mt-3 mb-1">SCHEDULED CLASSES</div>
+          {% for session in row.sessions %}
+            <div class="class-line">
+              <span class="class-info fw-semibold">{{ session.start_time|time:"h:i A" }} – {{ session.end_time|time:"h:i A" }}</span>
+              <span class="class-info">
+                {{ session.timetable_slot.timetable.academic_mapping.student }}
+                · {{ session.timetable_slot.timetable.academic_mapping.subject.subject_name }}
+                · {{ session.get_status_display }}
+              </span>
+            </div>
+          {% empty %}
+            <div class="small text-muted">No classes scheduled for this date.</div>
+          {% endfor %}
+        </div>
+      {% empty %}
+        <div class="empty-report">No active teachers match these filters.</div>
+      {% endfor %}
+    </div>
+    <div class="small text-muted mb-3">
+      Availability is calculated from scheduled classes inside the planning window you select. Set each teacher’s actual working hours and leave separately before treating a free gap as confirmed availability.
+    </div>
+
+  {% else %}
+    <div class="report-panel">
+      <div class="mb-3">
+        <h6 class="fw-bold mb-1">Monthly teacher workload</h6>
+        <div class="small text-muted">{{ month_start|date:"F Y" }}</div>
+      </div>
+      <div class="table-responsive">
+        <table class="table align-middle">
+          <thead><tr><th>Teacher</th><th>Scheduled classes</th><th>Present</th><th>Other / pending</th></tr></thead>
+          <tbody>
+            {% for row in rows %}
+              <tr>
+                <td class="fw-semibold">{{ row.teacher.user.get_full_name|default:row.teacher.user.email }}</td>
+                <td>{{ row.class_count }}</td>
+                <td><span class="badge text-bg-success">{{ row.present_count }}</span></td>
+                <td>{{ row.other_count }}</td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="4" class="text-center text-muted py-4">No teachers found.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <div class="small text-muted">Cancelled sessions are excluded. Present counts come from the attendance records.</div>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

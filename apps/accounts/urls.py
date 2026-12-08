@@ -16,6 +16,13 @@ from apps.accounts.views.admin_views import (
     UserPasswordUpdateView,
 )
 
+from apps.accounts.views.admin_report_views import (
+    AdminTeacherReportView,
+    AdminReportManagementView,
+    AdminFeeReportView,
+    AdminStudentReportView,
+)
+
 from apps.accounts.views.admin_directory_views import (
     AdminStudentDirectoryView,
     AdminTeacherDirectoryView,
@@ -174,6 +181,15 @@ urlpatterns = [
         ParentCourseDetailView.as_view(),
         name="parent_course_detail",
     ),
+
+    # --------------------------------------------------
+    # ADMIN REPORT MANAGEMENT
+    # --------------------------------------------------
+
+    path("admin-portal/reports/", AdminReportManagementView.as_view(), name="report_management"),
+    path("admin-portal/reports/fees/", AdminFeeReportView.as_view(), name="admin_fee_report"),
+    path("admin-portal/reports/students/", AdminStudentReportView.as_view(), name="admin_student_report"),
+    path("admin-portal/reports/teachers/", AdminTeacherReportView.as_view(), name="admin_teacher_report"),
 
         # --------------------------------------------------
     # SESSION CANCELLATION AND RESTORATION

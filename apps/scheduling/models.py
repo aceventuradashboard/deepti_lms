@@ -181,6 +181,16 @@ class ClassSession(models.Model):
         blank=True
     )
 
+    # A separate physical LiveKit room is allocated to each scheduled session.
+    # TeacherRoom remains the permanent teacher-level room configuration.
+    livekit_room_name = models.CharField(
+        max_length=180,
+        unique=True,
+        null=True,
+        blank=True,
+        db_index=True,
+    )
+
     cancellation_reason = models.TextField(blank=True)
 
     created_at = models.DateTimeField(auto_now_add=True)

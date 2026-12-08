@@ -1,8 +1,9 @@
 
 import os
-from datetime import datetime, timedelta
 
 from django.contrib import messages
+from django.http import JsonResponse
+from django.urls import reverse
 from django.core.exceptions import ValidationError
 from django.shortcuts import get_object_or_404, redirect
 from django.utils import timezone
@@ -15,6 +16,12 @@ from apps.attendance.models import (
     AttendanceStatus,
 )
 from apps.meetings.models import TeacherRoom
+from apps.meetings.services.livekit_service import (
+    create_session_room,
+    LiveKitConfigurationError,
+    LiveKitServiceError,
+)
+from apps.meetings.views.participant_views import get_session_access_window
 from apps.scheduling.models import (
     ClassSession,
     ClassSessionStatus,
@@ -54,37 +61,20 @@ class StartClassView(TeacherSessionActionView):
             )
             return redirect("accounts:teacher_timetable")
 
-        now = timezone.localtime()
-        today = now.date()
+        now, access_start, access_end = get_session_access_window(session)
 
-        scheduled_date = session.scheduled_date
-        scheduled_start_time = session.start_time
-
-        if scheduled_date != today:
+        if now < access_start:
             messages.error(
                 request,
-                f"This class is scheduled for "
-                f"{scheduled_date.strftime('%d %B %Y')}. "
-                f"You can start it only on the scheduled date.",
+                f"You can start this class from "
+                f"{access_start.strftime('%d %B %Y, %I:%M %p')}.",
             )
             return redirect("accounts:teacher_timetable")
 
-        scheduled_datetime = timezone.make_aware(
-            datetime.combine(
-                scheduled_date,
-                scheduled_start_time,
-            ),
-            timezone.get_current_timezone(),
-        )
-
-        allowed_start_time = scheduled_datetime - timedelta(minutes=30)
-
-        if now < allowed_start_time:
+        if now > access_end:
             messages.error(
                 request,
-                f"You can start this class only 30 minutes before "
-                f"its scheduled start time. Please try again at "
-                f"{allowed_start_time.strftime('%I:%M %p')}.",
+                "The allowed classroom start window has ended for this session.",
             )
             return redirect("accounts:teacher_timetable")
 
@@ -102,6 +92,15 @@ class StartClassView(TeacherSessionActionView):
                 "Your LiveKit classroom has not been configured. "
                 "Please contact the administrator.",
             )
+            return redirect("accounts:teacher_timetable")
+
+        # Allocate the session-specific LiveKit room at the moment the
+        # teacher starts. The permanent TeacherRoom remains the teacher's
+        # room configuration; sessions never share an active meeting room.
+        try:
+            create_session_room(session, mapping.teacher, request.user)
+        except (LiveKitConfigurationError, LiveKitServiceError) as exc:
+            messages.error(request, str(exc))
             return redirect("accounts:teacher_timetable")
 
         # Mark the class as started.
@@ -129,87 +128,69 @@ class StartClassView(TeacherSessionActionView):
 
 
 class CompleteClassView(TeacherSessionActionView):
+    """Complete a live class only when its attendance is confirmed."""
 
     def post(self, request, pk):
-        session = self.get_session(request, pk)
+        from django.db import transaction
 
-        if session.status != ClassSessionStatus.STARTED:
-            messages.error(
-                request,
-                "Start the class before completing it.",
+        with transaction.atomic():
+            # Lock the session row so duplicate submissions cannot complete
+            # the same class twice under concurrent requests.
+            session = get_object_or_404(
+                ClassSession.objects.select_for_update().select_related(
+                    "timetable_slot__timetable__academic_mapping"
+                ),
+                pk=pk,
+                timetable_slot__timetable__academic_mapping__teacher__user=request.user,
             )
-            return redirect("accounts:teacher_dashboard")
 
-        session.status = ClassSessionStatus.COMPLETED
-        session.completed_at = timezone.now()
+            if session.status != ClassSessionStatus.STARTED:
+                return JsonResponse(
+                    {"success": False, "message": "This class is not active."},
+                    status=409,
+                )
 
-        session.save(
-            update_fields=[
-                "status",
-                "completed_at",
-                "updated_at",
-            ]
-        )
+            status = request.POST.get("status")
+            if status not in AttendanceStatus.values:
+                return JsonResponse(
+                    {"success": False, "message": "Select Present or Absent."},
+                    status=400,
+                )
 
-        messages.success(
-            request,
-            "Class marked as completed. Please record attendance.",
-        )
+            if SessionAttendance.objects.filter(session=session).exists():
+                return JsonResponse(
+                    {"success": False, "message": "Attendance has already been confirmed."},
+                    status=409,
+                )
 
-        return redirect("accounts:teacher_dashboard")
+            completed_at = timezone.now()
+            # A student who remains connected is closed at the same
+            # authoritative completion timestamp.
+            from apps.meetings.models import SessionParticipantLog
+            open_logs = SessionParticipantLog.objects.filter(
+                session=session,
+                left_at__isnull=True,
+            )
+            for log in open_logs.iterator():
+                log.close(completed_at)
+
+            SessionAttendance.objects.create(
+                session=session,
+                status=status,
+                marked_by=request.user,
+                notes=request.POST.get("notes", "").strip(),
+            )
+            session.status = ClassSessionStatus.COMPLETED
+            session.completed_at = completed_at
+            session.save(update_fields=["status", "completed_at", "updated_at"])
+
+        return JsonResponse({"success": True, "redirect_url": reverse("accounts:teacher_dashboard")})
 
 
 class MarkAttendanceView(TeacherSessionActionView):
-
+    """Legacy dashboard attendance endpoint intentionally disabled."""
     def post(self, request, pk):
-        session = self.get_session(request, pk)
-
-        if session.status != ClassSessionStatus.COMPLETED:
-            messages.error(
-                request,
-                "Attendance can only be recorded after completing the class.",
-            )
-            return redirect("accounts:teacher_dashboard")
-
-        status = request.POST.get("status")
-
-        if status not in AttendanceStatus.values:
-            messages.error(
-                request,
-                "Select a valid attendance status.",
-            )
-            return redirect("accounts:teacher_dashboard")
-
-        attendance, created = SessionAttendance.objects.get_or_create(
-            session=session,
-            defaults={
-                "status": status,
-                "marked_by": request.user,
-                "notes": request.POST.get("notes", "").strip(),
-            },
-        )
-
-        if not created:
-            attendance.status = status
-            attendance.marked_by = request.user
-            attendance.notes = request.POST.get("notes", "").strip()
-
-            try:
-                attendance.full_clean()
-                attendance.save()
-            except ValidationError:
-                messages.error(
-                    request,
-                    "Unable to update attendance.",
-                )
-                return redirect("accounts:teacher_dashboard")
-
-        messages.success(
-            request,
-            "Attendance recorded successfully.",
-        )
-
-        return redirect("accounts:teacher_dashboard")
+        return JsonResponse({"success": False, "message": "Attendance is now confirmed from the classroom when the teacher ends the session."}, status=410)
 
 
 class UploadSessionNoteView(TeacherRequiredMixin, View):
