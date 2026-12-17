@@ -765,3 +765,1733 @@
 .attendance-times p { margin: 5px 0; }
 #attendanceNotes { display: block; width: 100%; border: 1px solid #ced4da; border-radius: 8px; padding: 8px; margin: 6px 0 12px; }
 #attendanceError { color: #b42318; }
+
+
+/* Flexible classroom layout: larger participant video and expandable chat */
+.classroom-main {
+    grid-template-columns: minmax(0, 1fr) minmax(320px, 370px);
+    gap: 16px;
+    padding: 16px 20px;
+}
+.classroom-content { min-height: 0; }
+.classroom-heading { margin-bottom: 12px; }
+.video-stage {
+    min-height: 0;
+    border-radius: 18px;
+    background: #101318;
+    box-shadow: none;
+}
+.video-grid {
+    min-height: 0;
+    padding: 12px;
+    gap: 12px;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+    grid-auto-rows: minmax(260px, 1fr);
+    align-content: stretch;
+    overflow: auto;
+}
+.video-tile, .video-placeholder, .camera-tile { min-height: 260px; border-radius: 14px; }
+.video-tile video { min-height: 260px; object-fit: cover; }
+.screen-share-tile { min-height: 360px; }
+.screen-share-tile video { min-height: 360px; }
+.video-placeholder { gap: 14px; }
+.placeholder-avatar { width: 92px; height: 92px; font-size: 42px; }
+.video-placeholder span { font-size: 15px; }
+.video-placeholder small { font-size: 12px; }
+.classroom-chat { min-width: 0; border-radius: 16px; }
+.chat-header-actions { display: flex; align-items: center; gap: 7px; }
+.chat-header-actions button { width: 34px; height: 34px; display: grid; place-items: center; }
+.classroom-main:has(.classroom-chat.chat-expanded) {
+    grid-template-columns: minmax(0, 1fr) minmax(420px, 48%);
+}
+.chat-input-area { align-items: flex-end; padding: 14px; gap: 10px; }
+.chat-input-area textarea {
+    display: block; width: 100%; min-width: 0; min-height: 44px; max-height: 144px;
+    resize: none; overflow-y: auto; padding: 12px 14px;
+    border: 1px solid #e2e6ee; border-radius: 18px; outline: none;
+    background: #f7f8fb; color: #202938; font: inherit; font-size: 13px;
+    line-height: 1.45; transition: border-color .15s ease, background .15s ease;
+}
+.chat-input-area textarea:focus { border-color: #8994e7; background: #fff; }
+.chat-input-area textarea:disabled { opacity: .6; cursor: not-allowed; }
+.chat-input-area button { width: 44px; height: 44px; border-radius: 50%; flex: 0 0 44px; }
+.chat-message { max-width: 92%; }
+.chat-message-content { padding: 11px 14px; border-radius: 14px; font-size: 13px; }
+.chat-message-author { font-size: 10px; }
+@media (min-width: 1200px) {
+    .video-grid { grid-template-columns: repeat(auto-fit, minmax(460px, 1fr)); }
+}
+@media (max-width: 1000px) {
+    .classroom-main { grid-template-columns: minmax(0, 1fr) 310px; }
+    .classroom-main:has(.classroom-chat.chat-expanded) {
+        grid-template-columns: minmax(0, 1fr) minmax(340px, 46%);
+    }
+    .video-grid { grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+}
+@media (max-width: 760px) {
+    .classroom-main, .classroom-main:has(.classroom-chat.chat-expanded) {
+        display: flex; flex-direction: column;
+    }
+    .video-stage { min-height: 520px; }
+    .video-grid { min-height: 520px; grid-template-columns: 1fr; grid-auto-rows: minmax(250px, auto); }
+    .video-tile, .video-tile video, .video-placeholder { min-height: 250px; }
+    .classroom-chat.chat-expanded { min-height: 560px; }
+}
+
+
+/* =========================================================
+   CLASSROOM V2 — MEET-LIKE FULL-STAGE VIDEO + RESTORABLE CHAT
+   ========================================================= */
+
+/* The chat panel is a real layout column only while it is visible. */
+.classroom-main {
+    grid-template-columns: minmax(0, 1fr) minmax(300px, 340px);
+    gap: 16px;
+    padding: 16px 20px;
+}
+.classroom-main:has(.classroom-chat.chat-hidden) {
+    grid-template-columns: minmax(0, 1fr);
+}
+.classroom-content {
+    min-width: 0;
+    width: 100%;
+}
+.video-stage {
+    width: 100%;
+    min-width: 0;
+    min-height: 0;
+    flex: 1 1 auto;
+    display: flex;
+    overflow: hidden;
+    border-radius: 18px;
+    background: #111827;
+}
+.video-grid {
+    width: 100%;
+    height: 100%;
+    min-width: 0;
+    min-height: 0;
+    padding: 12px;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: minmax(0, 1fr);
+    grid-auto-rows: minmax(0, 1fr);
+    gap: 12px;
+    align-content: stretch;
+    align-items: stretch;
+    overflow: hidden;
+}
+.video-tile,
+.video-placeholder,
+.camera-tile {
+    width: 100%;
+    height: 100%;
+    min-width: 0;
+    min-height: 0;
+    border-radius: 14px;
+}
+.video-tile video {
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    object-fit: cover;
+}
+.video-placeholder {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+}
+.placeholder-avatar {
+    width: clamp(76px, 9vw, 112px);
+    height: clamp(76px, 9vw, 112px);
+    font-size: clamp(34px, 4vw, 48px);
+}
+.screen-share-tile {
+    grid-column: 1 / -1;
+    min-height: 0;
+}
+.screen-share-tile video {
+    min-height: 0;
+    object-fit: contain;
+}
+
+/* Minimize chat instead of removing the only way to bring it back. */
+.classroom-chat.chat-hidden {
+    display: none !important;
+}
+.classroom-main:has(.classroom-chat.chat-expanded) {
+    grid-template-columns: minmax(0, 1fr) minmax(380px, 42%);
+}
+.chat-header-actions button {
+    display: grid;
+    place-items: center;
+}
+.chat-reopen-fab {
+    display: none;
+    position: fixed;
+    right: 26px;
+    bottom: 26px;
+    z-index: 30;
+    width: 54px;
+    height: 54px;
+    border: 0;
+    border-radius: 50%;
+    background: #4d5bd4;
+    color: #fff;
+    box-shadow: 0 8px 24px rgba(20, 30, 55, .28);
+    cursor: pointer;
+}
+.chat-reopen-fab.visible {
+    display: grid;
+    place-items: center;
+}
+.chat-reopen-fab i {
+    font-size: 21px;
+}
+#chatToggleButton.active {
+    border-color: #8994e7;
+    background: #eef0ff;
+    color: #3948c7;
+}
+
+/* Keep the classroom controls visible; let the video use all remaining height. */
+@media (min-width: 761px) {
+    .classroom-app { height: 100vh; min-height: 560px; overflow: hidden; }
+    .classroom-main { min-height: 0; }
+    .classroom-content { min-height: 0; }
+    .video-stage { min-height: 280px; }
+}
+@media (max-width: 1000px) and (min-width: 761px) {
+    .classroom-main { grid-template-columns: minmax(0, 1fr) 300px; }
+    .classroom-main:has(.classroom-chat.chat-hidden) { grid-template-columns: minmax(0, 1fr); }
+    .classroom-main:has(.classroom-chat.chat-expanded) {
+        grid-template-columns: minmax(0, 1fr) minmax(340px, 44%);
+    }
+    .video-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 760px) {
+    .classroom-main,
+    .classroom-main:has(.classroom-chat.chat-hidden),
+    .classroom-main:has(.classroom-chat.chat-expanded) {
+        display: flex;
+        flex-direction: column;
+        overflow: auto;
+    }
+    .video-stage { min-height: 520px; flex: none; }
+    .video-grid {
+        min-height: 520px;
+        height: 520px;
+        grid-template-columns: 1fr;
+        grid-template-rows: repeat(2, minmax(220px, 1fr));
+        grid-auto-rows: minmax(220px, 1fr);
+        overflow-y: auto;
+    }
+    .video-tile, .video-placeholder { min-height: 220px; }
+    .video-tile video { min-height: 220px; }
+    .classroom-chat { min-height: 380px; width: 100%; }
+    .chat-reopen-fab { right: 18px; bottom: 18px; }
+}
+
+
+/* V3 FIX: Keep both participant cameras side-by-side and give the video stage priority. */
+@media (min-width: 761px) {
+    .classroom-main,
+    .classroom-main:has(.classroom-chat.chat-hidden) {
+        grid-template-columns: minmax(0, 1fr) 340px !important;
+    }
+    .classroom-main:has(.classroom-chat.chat-expanded) {
+        grid-template-columns: minmax(0, 1fr) 400px !important;
+    }
+    .classroom-content {
+        min-width: 0 !important;
+        min-height: 0 !important;
+    }
+    .video-stage {
+        min-width: 0 !important;
+        min-height: 300px !important;
+        flex: 1 1 0 !important;
+    }
+    .video-grid {
+        display: grid !important;
+        width: 100% !important;
+        height: 100% !important;
+        min-width: 0 !important;
+        min-height: 0 !important;
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        grid-template-rows: minmax(0, 1fr) !important;
+        grid-auto-rows: minmax(0, 1fr) !important;
+        overflow: hidden !important;
+        align-content: stretch !important;
+    }
+    .video-placeholder,
+    .video-tile {
+        width: 100% !important;
+        height: 100% !important;
+        min-width: 0 !important;
+        min-height: 0 !important;
+    }
+    .video-tile video {
+        width: 100% !important;
+        height: 100% !important;
+        min-height: 0 !important;
+        object-fit: cover !important;
+    }
+}
+@media (max-width: 760px) {
+    .video-grid {
+        grid-template-columns: minmax(0, 1fr) !important;
+        grid-template-rows: repeat(2, minmax(220px, 1fr)) !important;
+        grid-auto-rows: minmax(220px, 1fr) !important;
+        overflow-y: auto !important;
+    }
+}
+
+
+/* FINAL CLASSROOM LAYOUT
+   Two equal, large camera frames. Chat uses the existing toolbar button only.
+   Hiding chat removes its column and gives all remaining width to the video stage. */
+@media (min-width: 761px) {
+    .classroom-main {
+        display: grid !important;
+        grid-template-columns: minmax(0, 1fr) 340px !important;
+        gap: 16px !important;
+        min-height: 0 !important;
+        overflow: hidden !important;
+    }
+    .classroom-main.chat-is-hidden {
+        grid-template-columns: minmax(0, 1fr) !important;
+    }
+    .classroom-content {
+        display: flex !important;
+        flex-direction: column !important;
+        min-width: 0 !important;
+        min-height: 0 !important;
+        width: 100% !important;
+    }
+    .video-stage {
+        position: relative !important;
+        display: block !important;
+        flex: 1 1 0 !important;
+        width: 100% !important;
+        min-width: 0 !important;
+        min-height: 300px !important;
+        height: auto !important;
+        overflow: hidden !important;
+    }
+    #videoGrid.video-grid {
+        display: grid !important;
+        width: 100% !important;
+        height: 100% !important;
+        min-width: 0 !important;
+        min-height: 0 !important;
+        padding: 12px !important;
+        gap: 12px !important;
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        grid-template-rows: minmax(0, 1fr) !important;
+        grid-auto-flow: row !important;
+        grid-auto-rows: minmax(0, 1fr) !important;
+        align-content: stretch !important;
+        align-items: stretch !important;
+        overflow: hidden !important;
+    }
+    #videoGrid > .video-placeholder,
+    #videoGrid > .video-tile {
+        display: flex;
+        position: relative;
+        width: 100% !important;
+        height: 100% !important;
+        min-width: 0 !important;
+        min-height: 0 !important;
+        margin: 0 !important;
+        border-radius: 16px !important;
+    }
+    #videoGrid > .video-placeholder.hidden {
+        display: none !important;
+    }
+    #videoGrid > .video-tile video {
+        width: 100% !important;
+        height: 100% !important;
+        min-height: 0 !important;
+        object-fit: cover !important;
+    }
+    #videoGrid > .screen-share-tile {
+        grid-column: 1 / -1 !important;
+    }
+    .classroom-chat {
+        width: 100% !important;
+        min-width: 0 !important;
+        min-height: 0 !important;
+    }
+    .classroom-chat.chat-hidden {
+        display: none !important;
+    }
+}
+@media (max-width: 760px) {
+    .classroom-main,
+    .classroom-main.chat-is-hidden {
+        display: flex !important;
+        flex-direction: column !important;
+        overflow: auto !important;
+    }
+    #videoGrid.video-grid {
+        display: grid !important;
+        grid-template-columns: minmax(0, 1fr) !important;
+        grid-template-rows: repeat(2, minmax(220px, 1fr)) !important;
+        grid-auto-rows: minmax(220px, 1fr) !important;
+        overflow-y: auto !important;
+    }
+}
+
+
+/* ============================================================
+   V5 — THREE CLEAR CLASSROOM STATES
+   1) Default: two equal cameras side-by-side.
+   2) Chat open: two cameras + chat column.
+   3) Screen share: shared screen large, cameras stacked at right.
+   Controls always span the full bottom edge.
+   ============================================================ */
+
+.classroom-main {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) 320px !important;
+    grid-template-rows: minmax(0, 1fr) auto !important;
+    gap: 14px 16px !important;
+    min-height: 0 !important;
+    overflow: hidden !important;
+}
+.classroom-main.chat-is-hidden {
+    grid-template-columns: minmax(0, 1fr) !important;
+}
+.classroom-content {
+    grid-column: 1;
+    grid-row: 1;
+    display: flex !important;
+    flex-direction: column !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    width: 100% !important;
+}
+.classroom-chat {
+    grid-column: 2;
+    grid-row: 1;
+    width: 100% !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+}
+.classroom-chat.chat-hidden {
+    display: none !important;
+}
+.classroom-controls {
+    grid-column: 1 / -1 !important;
+    grid-row: 2 !important;
+    width: 100% !important;
+    min-height: 66px;
+    display: flex !important;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    padding: 8px 12px 2px !important;
+    margin: 0 !important;
+}
+.classroom-footer {
+    margin-top: auto;
+}
+.video-stage {
+    position: relative !important;
+    flex: 1 1 0 !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    min-height: 280px !important;
+    height: auto !important;
+    overflow: hidden !important;
+    border-radius: 16px !important;
+}
+#videoGrid.video-grid {
+    display: grid !important;
+    width: 100% !important;
+    height: 100% !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    padding: 12px !important;
+    gap: 12px !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    grid-template-rows: minmax(0, 1fr) !important;
+    grid-auto-flow: row !important;
+    grid-auto-rows: minmax(0, 1fr) !important;
+    align-content: stretch !important;
+    align-items: stretch !important;
+    overflow: hidden !important;
+}
+#videoGrid > .video-placeholder,
+#videoGrid > .video-tile {
+    position: relative;
+    width: 100% !important;
+    height: 100% !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    border-radius: 16px !important;
+    overflow: hidden !important;
+}
+#videoGrid > .video-placeholder.hidden {
+    display: none !important;
+}
+#videoGrid > .video-tile video {
+    width: 100% !important;
+    height: 100% !important;
+    min-height: 0 !important;
+    object-fit: cover !important;
+}
+
+/* Screen share takes the main canvas; participant cameras become a right rail. */
+#videoGrid:has(> .screen-share-tile) {
+    grid-template-columns: minmax(0, 1fr) minmax(170px, 23%) !important;
+    grid-template-rows: repeat(2, minmax(0, 1fr)) !important;
+}
+#videoGrid > .screen-share-tile {
+    grid-column: 1 !important;
+    grid-row: 1 / -1 !important;
+}
+#videoGrid:has(> .screen-share-tile) > .camera-tile,
+#videoGrid:has(> .screen-share-tile) > .video-placeholder {
+    grid-column: 2 !important;
+    grid-row: auto !important;
+}
+#videoGrid:has(> .screen-share-tile) > .screen-share-tile video {
+    object-fit: contain !important;
+    background: #080d16 !important;
+}
+
+/* Keep only the existing Chat toolbar button as the chat toggle. */
+.chat-reopen-fab {
+    display: none !important;
+}
+.chat-header-actions #expandChatButton {
+    display: none !important;
+}
+
+@media (min-width: 761px) {
+    .classroom-app {
+        height: 100vh !important;
+        min-height: 560px !important;
+        overflow: hidden !important;
+    }
+    .classroom-main {
+        flex: 1 1 auto !important;
+        padding: 16px 20px 10px !important;
+    }
+    .classroom-heading {
+        flex: 0 0 auto;
+        margin-bottom: 12px !important;
+    }
+    .video-stage {
+        min-height: 280px !important;
+    }
+    .classroom-footer {
+        flex: 0 0 auto;
+        padding-top: 8px;
+    }
+}
+@media (max-width: 1000px) and (min-width: 761px) {
+    .classroom-main {
+        grid-template-columns: minmax(0, 1fr) 280px !important;
+    }
+    .classroom-main.chat-is-hidden {
+        grid-template-columns: minmax(0, 1fr) !important;
+    }
+    #videoGrid:has(> .screen-share-tile) {
+        grid-template-columns: minmax(0, 1fr) minmax(130px, 25%) !important;
+    }
+}
+@media (max-width: 760px) {
+    .classroom-main,
+    .classroom-main.chat-is-hidden {
+        display: flex !important;
+        flex-direction: column !important;
+        overflow: auto !important;
+        padding: 13px !important;
+    }
+    .classroom-content { width: 100%; }
+    .video-stage { min-height: 480px !important; flex: none !important; }
+    #videoGrid.video-grid {
+        height: 480px !important;
+        min-height: 480px !important;
+        grid-template-columns: minmax(0, 1fr) !important;
+        grid-template-rows: repeat(2, minmax(210px, 1fr)) !important;
+        grid-auto-rows: minmax(210px, 1fr) !important;
+        overflow-y: auto !important;
+    }
+    #videoGrid:has(> .screen-share-tile) {
+        grid-template-columns: minmax(0, 1fr) !important;
+        grid-template-rows: minmax(280px, 1fr) repeat(2, minmax(150px, .5fr)) !important;
+    }
+    #videoGrid:has(> .screen-share-tile) > .screen-share-tile {
+        grid-column: 1 !important;
+        grid-row: 1 !important;
+    }
+    #videoGrid:has(> .screen-share-tile) > .camera-tile,
+    #videoGrid:has(> .screen-share-tile) > .video-placeholder {
+        grid-column: 1 !important;
+        grid-row: auto !important;
+    }
+    .classroom-controls {
+        order: 3;
+        flex-wrap: wrap;
+        justify-content: center;
+    }
+    .classroom-chat {
+        order: 2;
+        width: 100% !important;
+        min-height: 380px !important;
+    }
+}
+
+
+/* ============================================================
+   CLEAN OVERRIDE — MATCH THE USER'S CLASSROOM WIREFRAMES
+   ============================================================ */
+
+/* The page is a fixed-height classroom: content first, controls last. */
+html, body {
+    min-height: 100%;
+}
+.live-classroom-page {
+    overflow: hidden;
+}
+.classroom-app {
+    width: 100%;
+    height: 100vh !important;
+    min-height: 540px !important;
+    display: flex !important;
+    flex-direction: column !important;
+    overflow: hidden !important;
+}
+.classroom-header {
+    flex: 0 0 auto !important;
+}
+.classroom-main {
+    flex: 1 1 auto !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) 0px !important;
+    grid-template-rows: minmax(0, 1fr) auto !important;
+    gap: 0 16px !important;
+    padding: 16px 20px 10px !important;
+    overflow: hidden !important;
+    align-items: stretch !important;
+}
+
+/* Main video column */
+.classroom-content {
+    grid-column: 1 !important;
+    grid-row: 1 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    overflow: hidden !important;
+}
+.classroom-heading {
+    flex: 0 0 auto !important;
+    width: 100% !important;
+    margin: 0 0 12px !important;
+}
+.video-stage {
+    position: relative !important;
+    display: block !important;
+    flex: 1 1 0 !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    height: auto !important;
+    overflow: hidden !important;
+    border-radius: 16px !important;
+}
+#videoGrid.video-grid {
+    display: grid !important;
+    position: absolute !important;
+    inset: 0 !important;
+    box-sizing: border-box !important;
+    width: 100% !important;
+    height: 100% !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    padding: 12px !important;
+    margin: 0 !important;
+    gap: 12px !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    grid-template-rows: minmax(0, 1fr) !important;
+    grid-auto-flow: row !important;
+    grid-auto-rows: minmax(0, 1fr) !important;
+    align-content: stretch !important;
+    align-items: stretch !important;
+    overflow: hidden !important;
+}
+#videoGrid > .video-placeholder,
+#videoGrid > .video-tile {
+    position: relative !important;
+    display: flex !important;
+    flex-direction: column !important;
+    box-sizing: border-box !important;
+    width: 100% !important;
+    height: 100% !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    overflow: hidden !important;
+    border-radius: 16px !important;
+}
+#videoGrid > .video-placeholder.hidden,
+#videoGrid > .video-tile.hidden {
+    display: none !important;
+}
+#videoGrid > .video-tile video {
+    display: block !important;
+    width: 100% !important;
+    height: 100% !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    object-fit: cover !important;
+}
+
+/* Chat closed = remove chat column completely; video becomes full width. */
+.classroom-main.chat-is-hidden {
+    grid-template-columns: minmax(0, 1fr) 0px !important;
+}
+.classroom-chat.chat-hidden {
+    display: none !important;
+}
+
+/* Chat open = video and chat side-by-side. */
+.classroom-main:not(.chat-is-hidden) {
+    grid-template-columns: minmax(0, 1fr) minmax(300px, 340px) !important;
+}
+.classroom-main:not(.chat-is-hidden) .classroom-chat {
+    display: flex !important;
+    grid-column: 2 !important;
+    grid-row: 1 !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    max-height: 100% !important;
+}
+
+/* Single toolbar across the full bottom edge. */
+.classroom-controls {
+    grid-column: 1 / -1 !important;
+    grid-row: 2 !important;
+    display: flex !important;
+    flex: 0 0 auto !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    min-height: 64px !important;
+    justify-content: center !important;
+    align-items: center !important;
+    flex-wrap: nowrap !important;
+    gap: 12px !important;
+    margin: 0 !important;
+    padding: 10px 0 0 !important;
+}
+.classroom-footer {
+    flex: 0 0 auto !important;
+    width: 100% !important;
+    margin-top: 0 !important;
+}
+
+/* Screen sharing: share canvas left, two participant cameras stacked right. */
+#videoGrid:has(> .screen-share-tile) {
+    grid-template-columns: minmax(0, 1fr) minmax(150px, 23%) !important;
+    grid-template-rows: repeat(2, minmax(0, 1fr)) !important;
+}
+#videoGrid > .screen-share-tile {
+    grid-column: 1 !important;
+    grid-row: 1 / 3 !important;
+}
+#videoGrid:has(> .screen-share-tile) > .camera-tile,
+#videoGrid:has(> .screen-share-tile) > .video-placeholder {
+    grid-column: 2 !important;
+    grid-row: auto !important;
+}
+#videoGrid:has(> .screen-share-tile) > .screen-share-tile video {
+    object-fit: contain !important;
+    background: #080d16 !important;
+}
+
+/* Do not introduce any extra floating chat control or duplicate expand control. */
+.chat-reopen-fab {
+    display: none !important;
+}
+#expandChatButton {
+    display: none !important;
+}
+
+/* Mobile: stack content, chat and toolbar without clipping. */
+@media (max-width: 760px) {
+    .live-classroom-page { overflow: auto !important; }
+    .classroom-app {
+        height: auto !important;
+        min-height: 100vh !important;
+        overflow: visible !important;
+    }
+    .classroom-main,
+    .classroom-main.chat-is-hidden,
+    .classroom-main:not(.chat-is-hidden) {
+        display: flex !important;
+        flex-direction: column !important;
+        height: auto !important;
+        min-height: 0 !important;
+        overflow: visible !important;
+        padding: 12px !important;
+    }
+    .classroom-content { min-height: 0 !important; overflow: visible !important; }
+    .video-stage { flex: none !important; height: 62vh !important; min-height: 400px !important; }
+    #videoGrid.video-grid {
+        position: absolute !important;
+        grid-template-columns: 1fr !important;
+        grid-template-rows: repeat(2, minmax(0, 1fr)) !important;
+    }
+    #videoGrid:has(> .screen-share-tile) {
+        grid-template-columns: 1fr !important;
+        grid-template-rows: minmax(260px, 1fr) repeat(2, minmax(130px, .5fr)) !important;
+    }
+    #videoGrid:has(> .screen-share-tile) > .screen-share-tile {
+        grid-column: 1 !important;
+        grid-row: 1 !important;
+    }
+    #videoGrid:has(> .screen-share-tile) > .camera-tile,
+    #videoGrid:has(> .screen-share-tile) > .video-placeholder {
+        grid-column: 1 !important;
+        grid-row: auto !important;
+    }
+    .classroom-chat:not(.chat-hidden) {
+        display: flex !important;
+        min-height: 380px !important;
+        width: 100% !important;
+    }
+    .classroom-controls {
+        flex-wrap: wrap !important;
+        justify-content: center !important;
+    }
+}
+
+
+/* ============================================================
+   V6 — ROLE-AWARE CLASSROOM + GOOGLE MEET-STYLE PRESENTATION
+   Normal lesson: remote teacher/student is the main view, local
+   self-camera is a small preview. Presentation: shared screen is
+   the main canvas and participant cameras form a strip underneath.
+   ============================================================ */
+
+@media (min-width: 761px) {
+    .classroom-app {
+        height: 100vh !important;
+        min-height: 560px !important;
+        overflow: hidden !important;
+    }
+    .classroom-main {
+        flex: 1 1 auto !important;
+        min-height: 0 !important;
+        display: grid !important;
+        grid-template-columns: minmax(0, 1fr) 0px !important;
+        grid-template-rows: minmax(0, 1fr) auto !important;
+        overflow: hidden !important;
+    }
+    .classroom-main:not(.chat-is-hidden) {
+        grid-template-columns: minmax(0, 1fr) minmax(300px, 340px) !important;
+    }
+    .classroom-content {
+        grid-column: 1 !important;
+        grid-row: 1 !important;
+        display: flex !important;
+        flex-direction: column !important;
+        min-width: 0 !important;
+        min-height: 0 !important;
+        overflow: hidden !important;
+    }
+    .classroom-heading { flex: 0 0 auto !important; }
+    .video-stage {
+        position: relative !important;
+        flex: 1 1 0 !important;
+        width: 100% !important;
+        height: auto !important;
+        min-height: 0 !important;
+        overflow: hidden !important;
+    }
+    #videoGrid.video-grid {
+        position: absolute !important;
+        inset: 0 !important;
+        display: block !important;
+        width: 100% !important;
+        height: 100% !important;
+        min-height: 0 !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        overflow: hidden !important;
+        background: #111827 !important;
+    }
+
+    /* Teacher/student camera view: remote participant fills the stage. */
+    #videoGrid > .remote-camera-tile {
+        position: absolute !important;
+        inset: 0 !important;
+        width: 100% !important;
+        height: 100% !important;
+        min-width: 0 !important;
+        min-height: 0 !important;
+        border-radius: 14px !important;
+        overflow: hidden !important;
+    }
+    #videoGrid > .remote-camera-tile video {
+        width: 100% !important;
+        height: 100% !important;
+        object-fit: cover !important;
+    }
+    #videoGrid > .local-camera-tile {
+        position: absolute !important;
+        z-index: 5 !important;
+        right: 22px !important;
+        bottom: 22px !important;
+        width: clamp(160px, 20%, 260px) !important;
+        height: clamp(100px, 22%, 170px) !important;
+        min-width: 140px !important;
+        min-height: 90px !important;
+        border: 2px solid rgba(255,255,255,.9) !important;
+        border-radius: 12px !important;
+        box-shadow: 0 8px 26px rgba(0,0,0,.35) !important;
+        overflow: hidden !important;
+    }
+    #videoGrid > .local-camera-tile video {
+        width: 100% !important;
+        height: 100% !important;
+        object-fit: cover !important;
+    }
+    #videoGrid > .local-camera-tile .participant-label {
+        font-size: 11px !important;
+    }
+    #videoGrid > .local-camera-tile.hidden,
+    #videoGrid > .remote-camera-tile.hidden {
+        display: none !important;
+    }
+
+    /* Presentation mode: content large, participants in a strip below. */
+    #videoGrid:has(> .screen-share-tile) {
+        display: grid !important;
+        grid-template-columns: repeat(2, minmax(160px, 220px)) !important;
+        grid-template-rows: minmax(0, 1fr) 112px !important;
+        justify-content: center !important;
+        align-content: stretch !important;
+        gap: 12px !important;
+        padding: 14px !important;
+    }
+    #videoGrid:has(> .screen-share-tile) > .screen-share-tile {
+        position: relative !important;
+        inset: auto !important;
+        grid-column: 1 / -1 !important;
+        grid-row: 1 !important;
+        width: 100% !important;
+        height: 100% !important;
+        min-width: 0 !important;
+        min-height: 0 !important;
+        border-radius: 12px !important;
+        overflow: hidden !important;
+        background: #080d16 !important;
+    }
+    #videoGrid:has(> .screen-share-tile) > .screen-share-tile video {
+        width: 100% !important;
+        height: 100% !important;
+        object-fit: contain !important;
+    }
+    #videoGrid:has(> .screen-share-tile) > .camera-tile,
+    #videoGrid:has(> .screen-share-tile) > .video-placeholder {
+        position: relative !important;
+        inset: auto !important;
+        grid-row: 2 !important;
+        width: 100% !important;
+        height: 112px !important;
+        min-width: 0 !important;
+        min-height: 0 !important;
+        border: 1px solid rgba(255,255,255,.2) !important;
+        border-radius: 10px !important;
+        overflow: hidden !important;
+    }
+    #videoGrid:has(> .screen-share-tile) > .camera-tile video {
+        width: 100% !important;
+        height: 100% !important;
+        object-fit: cover !important;
+    }
+    #videoGrid:has(> .screen-share-tile) > .local-camera-tile {
+        right: auto !important;
+        bottom: auto !important;
+        z-index: auto !important;
+    }
+
+    /* Chat is a third column only when the existing Chat button opens it. */
+    .classroom-chat.chat-hidden { display: none !important; }
+    .classroom-main:not(.chat-is-hidden) .classroom-chat {
+        display: flex !important;
+        grid-column: 2 !important;
+        grid-row: 1 !important;
+        min-width: 0 !important;
+        min-height: 0 !important;
+        height: 100% !important;
+    }
+    .classroom-controls {
+        grid-column: 1 / -1 !important;
+        grid-row: 2 !important;
+        display: flex !important;
+        flex: 0 0 auto !important;
+        min-height: 66px !important;
+        width: 100% !important;
+        justify-content: center !important;
+        align-items: center !important;
+        flex-wrap: nowrap !important;
+        gap: 12px !important;
+        margin: 0 !important;
+        padding: 10px 0 0 !important;
+    }
+    .classroom-footer { flex: 0 0 auto !important; }
+    .chat-reopen-fab { display: none !important; }
+    #expandChatButton { display: none !important; }
+}
+
+@media (max-width: 760px) {
+    .classroom-app {
+        height: auto !important;
+        min-height: 100vh !important;
+        overflow: visible !important;
+    }
+    .classroom-main,
+    .classroom-main.chat-is-hidden,
+    .classroom-main:not(.chat-is-hidden) {
+        display: flex !important;
+        flex-direction: column !important;
+        min-height: 0 !important;
+        overflow: visible !important;
+    }
+    .classroom-content { min-height: 0 !important; }
+    .video-stage { flex: none !important; height: 65vh !important; min-height: 400px !important; }
+    #videoGrid.video-grid { position: absolute !important; }
+    #videoGrid > .remote-camera-tile {
+        position: absolute !important;
+        inset: 0 !important;
+    }
+    #videoGrid > .local-camera-tile {
+        position: absolute !important;
+        right: 12px !important;
+        bottom: 12px !important;
+        width: 34% !important;
+        height: 22% !important;
+        min-width: 110px !important;
+        min-height: 80px !important;
+    }
+    #videoGrid:has(> .screen-share-tile) {
+        display: grid !important;
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        grid-template-rows: minmax(0, 1fr) 90px !important;
+    }
+    #videoGrid:has(> .screen-share-tile) > .screen-share-tile {
+        position: relative !important;
+        inset: auto !important;
+        grid-column: 1 / -1 !important;
+        grid-row: 1 !important;
+    }
+    #videoGrid:has(> .screen-share-tile) > .camera-tile,
+    #videoGrid:has(> .screen-share-tile) > .video-placeholder {
+        position: relative !important;
+        inset: auto !important;
+        grid-row: 2 !important;
+        height: 90px !important;
+    }
+    .classroom-chat:not(.chat-hidden) { display: flex !important; min-height: 360px !important; }
+    .classroom-controls { flex-wrap: wrap !important; }
+}
+
+
+/* ============================================================
+   V7 — FULL-WIDTH CLASSROOM CANVAS + COMPACT CHROME
+   The video stage uses the full available viewport width when
+   chat is closed, and gives up only the chat sidebar width when
+   chat is opened. Header and controls are deliberately compact.
+   ============================================================ */
+
+html, body.live-classroom-page {
+    width: 100% !important;
+    min-width: 0 !important;
+    min-height: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow-x: hidden !important;
+}
+body.live-classroom-page .classroom-app {
+    display: flex !important;
+    flex-direction: column !important;
+    width: 100vw !important;
+    max-width: none !important;
+    height: 100dvh !important;
+    min-height: 520px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: hidden !important;
+}
+
+/* Compact top navigation */
+.classroom-header {
+    box-sizing: border-box !important;
+    flex: 0 0 58px !important;
+    min-height: 58px !important;
+    height: 58px !important;
+    padding: 0 20px !important;
+    gap: 12px !important;
+}
+.classroom-brand {
+    min-width: 0 !important;
+    gap: 9px !important;
+}
+.brand-icon {
+    width: 36px !important;
+    height: 36px !important;
+    min-width: 36px !important;
+    border-radius: 10px !important;
+    font-size: 17px !important;
+}
+.classroom-brand h1 {
+    margin: 0 !important;
+    font-size: 15px !important;
+    line-height: 1.2 !important;
+}
+.classroom-brand span {
+    font-size: 10px !important;
+    line-height: 1.2 !important;
+}
+.classroom-session-info {
+    gap: 10px !important;
+    font-size: 12px !important;
+}
+.live-indicator {
+    padding: 6px 10px !important;
+    font-size: 9px !important;
+}
+.leave-button {
+    min-height: 36px !important;
+    padding: 7px 12px !important;
+    font-size: 11px !important;
+}
+
+/* Main area must be viewport-wide, not constrained by a centered column. */
+body.live-classroom-page .classroom-main {
+    box-sizing: border-box !important;
+    flex: 1 1 0 !important;
+    width: 100vw !important;
+    max-width: none !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 10px 16px 6px !important;
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) 0px !important;
+    grid-template-rows: minmax(0, 1fr) auto !important;
+    column-gap: 12px !important;
+    row-gap: 4px !important;
+    overflow: hidden !important;
+}
+body.live-classroom-page .classroom-main.chat-is-hidden {
+    grid-template-columns: minmax(0, 1fr) 0px !important;
+}
+body.live-classroom-page .classroom-main:not(.chat-is-hidden) {
+    grid-template-columns: minmax(0, 1fr) minmax(280px, 320px) !important;
+}
+.classroom-content {
+    box-sizing: border-box !important;
+    grid-column: 1 !important;
+    grid-row: 1 !important;
+    width: 100% !important;
+    max-width: none !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    overflow: hidden !important;
+}
+.classroom-heading {
+    flex: 0 0 auto !important;
+    margin: 0 0 8px !important;
+    min-height: 42px !important;
+}
+.classroom-heading h2 {
+    margin: 0 0 3px !important;
+    font-size: 16px !important;
+    line-height: 1.25 !important;
+}
+.classroom-heading p {
+    margin: 0 !important;
+    font-size: 10px !important;
+}
+.connection-status {
+    font-size: 12px !important;
+}
+
+/* Large, wide rectangular video canvas fills all remaining height. */
+.video-stage {
+    box-sizing: border-box !important;
+    position: relative !important;
+    display: block !important;
+    flex: 1 1 0 !important;
+    width: 100% !important;
+    max-width: none !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    height: auto !important;
+    margin: 0 !important;
+    border-radius: 14px !important;
+    overflow: hidden !important;
+    background: #111827 !important;
+}
+#videoGrid.video-grid {
+    position: absolute !important;
+    inset: 0 !important;
+    box-sizing: border-box !important;
+    width: 100% !important;
+    height: 100% !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 10px !important;
+    overflow: hidden !important;
+}
+#videoGrid > .remote-camera-tile video,
+#videoGrid > .local-camera-tile video,
+#videoGrid > .camera-tile video {
+    width: 100% !important;
+    height: 100% !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    object-fit: cover !important;
+}
+
+/* Chat occupies only a compact sidebar when explicitly opened. */
+.classroom-chat {
+    grid-column: 2 !important;
+    grid-row: 1 !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    max-height: 100% !important;
+    border-radius: 14px !important;
+}
+.classroom-chat.chat-hidden {
+    display: none !important;
+}
+
+/* Smaller bottom control buttons; all controls stay on one neat line. */
+.classroom-controls {
+    grid-column: 1 / -1 !important;
+    grid-row: 2 !important;
+    box-sizing: border-box !important;
+    display: flex !important;
+    flex: 0 0 54px !important;
+    width: 100% !important;
+    min-height: 54px !important;
+    height: 54px !important;
+    padding: 3px 0 0 !important;
+    margin: 0 !important;
+    gap: 9px !important;
+    justify-content: center !important;
+    align-items: center !important;
+    flex-wrap: nowrap !important;
+}
+.control-button {
+    box-sizing: border-box !important;
+    min-width: 64px !important;
+    width: 64px !important;
+    min-height: 48px !important;
+    height: 48px !important;
+    padding: 5px 7px !important;
+    gap: 3px !important;
+    border-radius: 10px !important;
+    font-size: 9px !important;
+}
+.control-button i {
+    font-size: 16px !important;
+    line-height: 1 !important;
+}
+.classroom-footer {
+    flex: 0 0 20px !important;
+    min-height: 20px !important;
+    height: 20px !important;
+    padding: 2px 4px 0 !important;
+    margin: 0 !important;
+    font-size: 9px !important;
+}
+
+/* Presentation: wide shared canvas with compact participant thumbnails. */
+#videoGrid:has(> .screen-share-tile) {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(130px, 190px)) !important;
+    grid-template-rows: minmax(0, 1fr) 96px !important;
+    justify-content: center !important;
+    align-content: stretch !important;
+    gap: 10px !important;
+}
+#videoGrid:has(> .screen-share-tile) > .screen-share-tile {
+    position: relative !important;
+    inset: auto !important;
+    grid-column: 1 / -1 !important;
+    grid-row: 1 !important;
+    width: 100% !important;
+    height: 100% !important;
+    min-height: 0 !important;
+    background: #080d16 !important;
+}
+#videoGrid:has(> .screen-share-tile) > .screen-share-tile video {
+    object-fit: contain !important;
+}
+#videoGrid:has(> .screen-share-tile) > .camera-tile,
+#videoGrid:has(> .screen-share-tile) > .video-placeholder {
+    position: relative !important;
+    inset: auto !important;
+    grid-row: 2 !important;
+    height: 96px !important;
+    min-height: 0 !important;
+    width: 100% !important;
+}
+.chat-reopen-fab, #expandChatButton {
+    display: none !important;
+}
+
+@media (max-width: 760px) {
+    body.live-classroom-page .classroom-app {
+        height: auto !important;
+        min-height: 100dvh !important;
+        overflow: visible !important;
+    }
+    .classroom-header {
+        flex-basis: 54px !important;
+        height: 54px !important;
+        min-height: 54px !important;
+        padding: 0 12px !important;
+    }
+    .classroom-session-info { display: none !important; }
+    body.live-classroom-page .classroom-main,
+    body.live-classroom-page .classroom-main.chat-is-hidden,
+    body.live-classroom-page .classroom-main:not(.chat-is-hidden) {
+        display: flex !important;
+        flex-direction: column !important;
+        width: 100% !important;
+        height: auto !important;
+        min-height: 0 !important;
+        overflow: visible !important;
+        padding: 10px !important;
+    }
+    .classroom-content { width: 100% !important; overflow: visible !important; }
+    .video-stage {
+        flex: none !important;
+        width: 100% !important;
+        height: min(68vh, 560px) !important;
+        min-height: 300px !important;
+    }
+    .classroom-controls {
+        flex: none !important;
+        height: 54px !important;
+        min-height: 54px !important;
+        flex-wrap: nowrap !important;
+        gap: 5px !important;
+    }
+    .control-button {
+        width: 58px !important;
+        min-width: 58px !important;
+    }
+    .classroom-chat:not(.chat-hidden) {
+        display: flex !important;
+        width: 100% !important;
+        min-height: 360px !important;
+    }
+    #videoGrid:has(> .screen-share-tile) {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        grid-template-rows: minmax(0, 1fr) 82px !important;
+    }
+    #videoGrid:has(> .screen-share-tile) > .camera-tile,
+    #videoGrid:has(> .screen-share-tile) > .video-placeholder {
+        height: 82px !important;
+    }
+}
+
+
+/* V8 — remove unused right-side space and tighten the classroom chrome */
+html, body.live-classroom-page {
+    width: 100% !important;
+    min-width: 0 !important;
+    height: 100% !important;
+    min-height: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: hidden !important;
+}
+body.live-classroom-page .classroom-app {
+    position: fixed !important;
+    inset: 0 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    width: 100% !important;
+    max-width: none !important;
+    height: 100vh !important;
+    height: 100dvh !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: hidden !important;
+}
+
+/* Smaller brand/navigation row */
+.classroom-header {
+    flex: 0 0 46px !important;
+    width: 100% !important;
+    height: 46px !important;
+    min-height: 46px !important;
+    padding: 0 14px !important;
+    gap: 8px !important;
+}
+.classroom-brand {
+    min-width: 0 !important;
+    gap: 7px !important;
+}
+.brand-icon {
+    width: 29px !important;
+    height: 29px !important;
+    min-width: 29px !important;
+    border-radius: 8px !important;
+    font-size: 14px !important;
+}
+.classroom-brand h1 {
+    font-size: 13px !important;
+    line-height: 1.1 !important;
+}
+.classroom-brand span {
+    font-size: 9px !important;
+}
+.classroom-session-info {
+    gap: 7px !important;
+    font-size: 10px !important;
+}
+.live-indicator {
+    padding: 4px 8px !important;
+    font-size: 8px !important;
+}
+.leave-button {
+    min-height: 30px !important;
+    padding: 5px 9px !important;
+    font-size: 10px !important;
+}
+
+/* Main grid stretches to the complete viewport. */
+body.live-classroom-page .classroom-main,
+body.live-classroom-page .classroom-main.chat-is-hidden {
+    box-sizing: border-box !important;
+    flex: 1 1 0 !important;
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) 0 !important;
+    grid-template-rows: minmax(0, 1fr) auto !important;
+    width: 100% !important;
+    max-width: none !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    padding: 7px 10px 4px !important;
+    margin: 0 !important;
+    gap: 0 10px !important;
+    align-items: stretch !important;
+    justify-items: stretch !important;
+    overflow: hidden !important;
+}
+body.live-classroom-page .classroom-main:not(.chat-is-hidden) {
+    grid-template-columns: minmax(0, 1fr) minmax(270px, 300px) !important;
+}
+.classroom-content {
+    grid-column: 1 !important;
+    grid-row: 1 !important;
+    width: 100% !important;
+    max-width: none !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    justify-self: stretch !important;
+    align-self: stretch !important;
+}
+.classroom-heading {
+    min-height: 34px !important;
+    margin: 0 0 6px !important;
+}
+.classroom-heading h2 {
+    font-size: 14px !important;
+    margin: 0 0 2px !important;
+}
+.classroom-heading p {
+    font-size: 9px !important;
+}
+.connection-status {
+    font-size: 10px !important;
+}
+
+/* The camera canvas fills every pixel left after the optional chat column. */
+.video-stage {
+    flex: 1 1 0 !important;
+    display: block !important;
+    width: 100% !important;
+    max-width: none !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    height: auto !important;
+    margin: 0 !important;
+    border-radius: 12px !important;
+}
+#videoGrid.video-grid {
+    position: absolute !important;
+    inset: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    padding: 8px !important;
+}
+
+/* Open chat uses only the requested sidebar width; no dead third column. */
+.classroom-chat {
+    grid-column: 2 !important;
+    grid-row: 1 !important;
+    width: 100% !important;
+    max-width: none !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+}
+.classroom-chat.chat-hidden {
+    display: none !important;
+}
+
+/* Compact, elegant bottom controls */
+.classroom-controls {
+    grid-column: 1 / -1 !important;
+    grid-row: 2 !important;
+    flex: 0 0 43px !important;
+    width: 100% !important;
+    height: 43px !important;
+    min-height: 43px !important;
+    padding: 3px 0 0 !important;
+    margin: 0 !important;
+    gap: 7px !important;
+}
+.control-button {
+    width: 55px !important;
+    min-width: 55px !important;
+    height: 39px !important;
+    min-height: 39px !important;
+    padding: 3px 5px !important;
+    gap: 2px !important;
+    border-radius: 9px !important;
+    font-size: 8px !important;
+}
+.control-button i {
+    font-size: 14px !important;
+}
+.classroom-footer {
+    flex: 0 0 16px !important;
+    height: 16px !important;
+    min-height: 16px !important;
+    padding: 1px 3px 0 !important;
+    margin: 0 !important;
+    font-size: 8px !important;
+}
+
+/* Screen-share canvas and compact participant strip */
+#videoGrid:has(> .screen-share-tile) {
+    grid-template-columns: repeat(2, minmax(120px, 170px)) !important;
+    grid-template-rows: minmax(0, 1fr) 82px !important;
+    gap: 8px !important;
+}
+#videoGrid:has(> .screen-share-tile) > .screen-share-tile {
+    grid-column: 1 / -1 !important;
+    grid-row: 1 !important;
+}
+#videoGrid:has(> .screen-share-tile) > .camera-tile,
+#videoGrid:has(> .screen-share-tile) > .video-placeholder {
+    grid-row: 2 !important;
+    height: 82px !important;
+    min-height: 0 !important;
+}
+.chat-reopen-fab, #expandChatButton {
+    display: none !important;
+}
+
+@media (max-width: 760px) {
+    html, body.live-classroom-page { overflow: auto !important; }
+    body.live-classroom-page .classroom-app {
+        position: relative !important;
+        height: auto !important;
+        min-height: 100dvh !important;
+        overflow: visible !important;
+    }
+    .classroom-header {
+        flex-basis: 44px !important;
+        height: 44px !important;
+        min-height: 44px !important;
+        padding: 0 9px !important;
+    }
+    .classroom-session-info { display: none !important; }
+    body.live-classroom-page .classroom-main,
+    body.live-classroom-page .classroom-main.chat-is-hidden,
+    body.live-classroom-page .classroom-main:not(.chat-is-hidden) {
+        display: flex !important;
+        flex-direction: column !important;
+        height: auto !important;
+        min-height: 0 !important;
+        overflow: visible !important;
+        padding: 8px !important;
+    }
+    .video-stage {
+        flex: none !important;
+        height: min(65vh, 520px) !important;
+        min-height: 280px !important;
+    }
+    .classroom-controls {
+        flex: none !important;
+        height: 43px !important;
+        min-height: 43px !important;
+        flex-wrap: nowrap !important;
+    }
+    .control-button {
+        width: 52px !important;
+        min-width: 52px !important;
+    }
+    .classroom-chat:not(.chat-hidden) {
+        display: flex !important;
+        width: 100% !important;
+        min-height: 340px !important;
+    }
+}
+
+
+/* V9 FIX — PRESENTATION MUST FILL THE VIDEO CANVAS.
+   The earlier grid used two 170px columns, constraining the shared
+   screen to a narrow centered tile. Screen share now spans full width. */
+@media (min-width: 761px) {
+    #videoGrid:has(> .screen-share-tile) {
+        display: grid !important;
+        grid-template-columns: minmax(0, 1fr) 150px 150px !important;
+        grid-template-rows: minmax(0, 1fr) 94px !important;
+        grid-auto-flow: row !important;
+        justify-content: stretch !important;
+        align-content: stretch !important;
+        align-items: stretch !important;
+        gap: 10px !important;
+        padding: 10px !important;
+        overflow: hidden !important;
+    }
+
+    #videoGrid:has(> .screen-share-tile) > .screen-share-tile {
+        position: relative !important;
+        inset: auto !important;
+        grid-column: 1 / -1 !important;
+        grid-row: 1 !important;
+        width: 100% !important;
+        height: 100% !important;
+        min-width: 0 !important;
+        min-height: 0 !important;
+        margin: 0 !important;
+        border-radius: 12px !important;
+        overflow: hidden !important;
+        background: #050a12 !important;
+    }
+
+    #videoGrid:has(> .screen-share-tile) > .screen-share-tile video {
+        display: block !important;
+        width: 100% !important;
+        height: 100% !important;
+        min-width: 0 !important;
+        min-height: 0 !important;
+        object-fit: contain !important;
+        background: #050a12 !important;
+    }
+
+    #videoGrid:has(> .screen-share-tile) > .local-camera-tile,
+    #videoGrid:has(> .screen-share-tile) > .remote-camera-tile,
+    #videoGrid:has(> .screen-share-tile) > .local-camera-tile.video-placeholder,
+    #videoGrid:has(> .screen-share-tile) > .remote-camera-tile.video-placeholder {
+        position: relative !important;
+        inset: auto !important;
+        grid-row: 2 !important;
+        width: 100% !important;
+        height: 94px !important;
+        min-width: 0 !important;
+        min-height: 0 !important;
+        margin: 0 !important;
+        border: 1px solid rgba(255,255,255,.18) !important;
+        border-radius: 10px !important;
+        overflow: hidden !important;
+        box-shadow: none !important;
+    }
+
+    #videoGrid:has(> .screen-share-tile) > .local-camera-tile {
+        grid-column: 2 !important;
+        z-index: 1 !important;
+    }
+    #videoGrid:has(> .screen-share-tile) > .remote-camera-tile {
+        grid-column: 3 !important;
+        z-index: 1 !important;
+    }
+    #videoGrid:has(> .screen-share-tile) > .local-camera-tile video,
+    #videoGrid:has(> .screen-share-tile) > .remote-camera-tile video {
+        width: 100% !important;
+        height: 100% !important;
+        min-width: 0 !important;
+        min-height: 0 !important;
+        object-fit: cover !important;
+    }
+
+    /* If the other participant camera has not connected yet, keep
+       its placeholder in the camera rail instead of the main canvas. */
+    #videoGrid:has(> .screen-share-tile) > #localPlaceholder {
+        grid-column: 2 !important;
+    }
+    #videoGrid:has(> .screen-share-tile) > #remotePlaceholder {
+        grid-column: 3 !important;
+    }
+}
+
+@media (max-width: 760px) {
+    #videoGrid:has(> .screen-share-tile) {
+        display: grid !important;
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        grid-template-rows: minmax(0, 1fr) 78px !important;
+        justify-content: stretch !important;
+        align-content: stretch !important;
+        gap: 8px !important;
+        padding: 8px !important;
+    }
+    #videoGrid:has(> .screen-share-tile) > .screen-share-tile {
+        position: relative !important;
+        inset: auto !important;
+        grid-column: 1 / -1 !important;
+        grid-row: 1 !important;
+        width: 100% !important;
+        height: 100% !important;
+        min-height: 0 !important;
+    }
+    #videoGrid:has(> .screen-share-tile) > .local-camera-tile,
+    #videoGrid:has(> .screen-share-tile) > .remote-camera-tile,
+    #videoGrid:has(> .screen-share-tile) > #localPlaceholder,
+    #videoGrid:has(> .screen-share-tile) > #remotePlaceholder {
+        position: relative !important;
+        inset: auto !important;
+        grid-row: 2 !important;
+        width: 100% !important;
+        height: 78px !important;
+        min-height: 0 !important;
+    }
+    #videoGrid:has(> .screen-share-tile) > .local-camera-tile {
+        grid-column: 1 !important;
+    }
+    #videoGrid:has(> .screen-share-tile) > .remote-camera-tile {
+        grid-column: 2 !important;
+    }
+}

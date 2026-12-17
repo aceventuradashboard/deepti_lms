@@ -29,107 +29,46 @@ class AdminDashboardView(AdminRequiredMixin, TemplateView):
         context = super().get_context_data(**kwargs)
 
         today = timezone.localdate()
-        current_time = timezone.localtime().time()
-
-        # ------------------------------------------------
-        # 1. DASHBOARD KPI COUNTS
-        # ------------------------------------------------
-
+        # Today's sessions are shown together in one schedule table.
         context["total_students"] = Student.objects.count()
-
         context["total_teachers"] = Teacher.objects.count()
-
         context["total_subjects"] = Subject.objects.count()
-
-        context["today_class_count"] = ClassSession.objects.filter(
-            scheduled_date=today
-        ).count()
-
-        # ------------------------------------------------
-        # 2. TODAY'S CLASS SESSIONS
-        # ------------------------------------------------
 
         today_sessions = (
             ClassSession.objects
             .filter(scheduled_date=today)
             .select_related(
                 "timetable_slot__timetable__academic_mapping__student",
+                "timetable_slot__timetable__academic_mapping__student__parent",
                 "timetable_slot__timetable__academic_mapping__teacher__user",
                 "timetable_slot__timetable__academic_mapping__subject",
+                "attendance",
             )
-            .order_by("start_time")
+            .prefetch_related("participant_logs")
+            .order_by("start_time", "end_time")
         )
 
         context["today_sessions"] = today_sessions
-
-        # ------------------------------------------------
-        # 3. ONGOING CLASSES
-        # ------------------------------------------------
-
-        context["ongoing_sessions"] = today_sessions.filter(
-            status=ClassSessionStatus.STARTED
-        )
-
-        context["ongoing_count"] = (
-            context["ongoing_sessions"].count()
-        )
-
-        # ------------------------------------------------
-        # 4. UPCOMING CLASSES
-        # ------------------------------------------------
-
-        context["upcoming_sessions"] = today_sessions.filter(
-            status=ClassSessionStatus.SCHEDULED,
-            start_time__gt=current_time,
-        )
-
-        context["upcoming_count"] = (
-            context["upcoming_sessions"].count()
-        )
-
-        # ------------------------------------------------
-        # 5. COMPLETED CLASSES
-        # ------------------------------------------------
-
-        context["completed_sessions"] = today_sessions.filter(
+        context["today_class_count"] = today_sessions.count()
+        context["upcoming_count"] = today_sessions.filter(
+            status=ClassSessionStatus.SCHEDULED
+        ).count()
+        context["completed_count"] = today_sessions.filter(
             status=ClassSessionStatus.COMPLETED
-        )
-
-        context["completed_count"] = (
-            context["completed_sessions"].count()
-        )
-
-        # ------------------------------------------------
-        # 6. CANCELLED CLASSES
-        # ------------------------------------------------
-        # ------------------------------------------------
-        # 6. CANCELLED CLASSES
-        # ------------------------------------------------
-
-        cancelled_sessions = (
-            ClassSession.objects
-            .filter(status=ClassSessionStatus.CANCELLED)
-            .select_related(
-                "timetable_slot__timetable__academic_mapping__student",
-                "timetable_slot__timetable__academic_mapping__teacher__user",
-                "timetable_slot__timetable__academic_mapping__subject",
-                "cancelled_by",
-            )
-            .order_by("scheduled_date", "start_time")
-        )
-
-        context["cancelled_sessions"] = cancelled_sessions[:50]
-        context["cancelled_count"] = cancelled_sessions.count()
-        # ------------------------------------------------
-        # 7. MISSED CLASSES
-        # ------------------------------------------------
-
-        context["missed_sessions"] = today_sessions.filter(
+        ).count()
+        context["cancelled_count"] = today_sessions.filter(
+            status=ClassSessionStatus.CANCELLED
+        ).count()
+        context["missed_count"] = today_sessions.filter(
             status=ClassSessionStatus.MISSED
-        )
+        ).count()
+        context["started_count"] = today_sessions.filter(
+            status=ClassSessionStatus.STARTED
+        ).count()
 
-        context["missed_count"] = (
-            context["missed_sessions"].count()
+        # Remaining means scheduled or currently started, not yet completed.
+        context["remaining_count"] = (
+            context["upcoming_count"] + context["started_count"]
         )
 
         # ------------------------------------------------
@@ -146,32 +85,34 @@ class UserListView(AdminRequiredMixin, View):
     template_name = "admin_portal/users/list.html"
 
     def get(self, request):
-        users = User.objects.all().order_by(
-            "first_name",
-            "last_name",
-            "email"
-        )
-
         query = request.GET.get("q", "").strip()
         role = request.GET.get("role", "")
         status = request.GET.get("status", "")
+        has_filters = bool(query or role in UserRole.values or status in ("active", "inactive"))
 
-        if query:
-            users = users.filter(
-                Q(first_name__icontains=query)
-                | Q(last_name__icontains=query)
-                | Q(email__icontains=query)
-                | Q(phone_number__icontains=query)
-            )
+        # Do not expose every account by default. Results appear only after
+        # the admin submits at least one valid search/filter criterion.
+        users = User.objects.none()
+        if has_filters:
+            users = User.objects.all()
 
-        if role in UserRole.values:
-            users = users.filter(role=role)
+            if query:
+                users = users.filter(
+                    Q(first_name__icontains=query)
+                    | Q(last_name__icontains=query)
+                    | Q(email__icontains=query)
+                    | Q(phone_number__icontains=query)
+                )
 
-        if status == "active":
-            users = users.filter(is_active=True)
+            if role in UserRole.values:
+                users = users.filter(role=role)
 
-        elif status == "inactive":
-            users = users.filter(is_active=False)
+            if status == "active":
+                users = users.filter(is_active=True)
+            elif status == "inactive":
+                users = users.filter(is_active=False)
+
+            users = users.order_by("first_name", "last_name", "email")
 
         paginator = Paginator(users, 10)
 
@@ -185,24 +126,7 @@ class UserListView(AdminRequiredMixin, View):
             "selected_role": role,
             "selected_status": status,
             "role_choices": UserRole.choices,
-
-            "total_users": User.objects.count(),
-
-            "active_users": User.objects.filter(
-                is_active=True
-            ).count(),
-
-            "inactive_users": User.objects.filter(
-                is_active=False
-            ).count(),
-
-            "teacher_count": User.objects.filter(
-                role=UserRole.TEACHER
-            ).count(),
-
-            "parent_count": User.objects.filter(
-                role=UserRole.PARENT
-            ).count(),
+            "has_filters": has_filters,
         }
 
         return render(

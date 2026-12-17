@@ -50,7 +50,7 @@
     </header>
 
     <!-- MAIN CLASSROOM -->
-    <main class="classroom-main">
+    <main class="classroom-main chat-is-hidden {% if is_teacher_classroom %}is-teacher-view{% else %}is-student-view{% endif %}">
 
         <!-- VIDEO AND CONTROLS -->
         <section class="classroom-content">
@@ -101,7 +101,7 @@
 
                     <!-- LOCAL CAMERA PLACEHOLDER -->
                     <div
-                        class="video-placeholder"
+                        class="video-placeholder local-camera-tile"
                         id="localPlaceholder"
                     >
                         <div class="placeholder-avatar">
@@ -117,7 +117,7 @@
 
                     <!-- REMOTE CAMERA PLACEHOLDER -->
                     <div
-                        class="video-placeholder"
+                        class="video-placeholder remote-camera-tile"
                         id="remotePlaceholder"
                     >
                         <div class="placeholder-avatar remote-avatar">
@@ -142,6 +142,97 @@
 
             </div>
 
+            <!-- FOOTER -->
+            <div class="classroom-footer">
+
+                <span>
+                    <i class="bi bi-shield-check"></i>
+                    Secure classroom connection
+                </span>
+
+                <span id="classDuration">
+                    Session in progress
+                </span>
+
+            </div>
+
+        </section>
+
+        <!-- CHAT PANEL -->
+        <aside
+            class="classroom-chat chat-hidden"
+            id="chatPanel"
+        >
+
+            <div class="chat-header">
+
+                <div>
+                    <h3>Classroom Chat</h3>
+                    <p>Messages shared in this session</p>
+                </div>
+
+                <div class="chat-header-actions">
+                    <button type="button" id="expandChatButton" aria-label="Expand chat" title="Expand chat">
+                        <i class="bi bi-arrows-angle-expand"></i>
+                    </button>
+                    <button type="button" id="closeChatButton" aria-label="Minimize chat" title="Minimize chat">
+                        <i class="bi bi-chevron-down"></i>
+                    </button>
+                </div>
+
+            </div>
+
+            <!-- CHAT MESSAGES -->
+            <div
+                class="chat-messages"
+                id="chatMessages"
+            >
+
+                <div
+                    class="chat-empty"
+                    id="chatEmpty"
+                >
+                    <i class="bi bi-chat-square-text"></i>
+
+                    <strong>No messages yet</strong>
+
+                    <span>
+                        Start a conversation with the other participant.
+                    </span>
+                </div>
+
+            </div>
+
+            <!-- CHAT INPUT -->
+            <form
+                class="chat-input-area"
+                id="chatForm"
+            >
+
+                <textarea
+                    id="chatInput"
+                    placeholder="Type a message..."
+                    maxlength="1000"
+                    rows="1"
+                    aria-label="Type a classroom message"
+                    autocomplete="off"
+                    disabled
+                ></textarea>
+
+                <button
+                    type="submit"
+                    id="sendChatButton"
+                    disabled
+                    aria-label="Send message"
+                >
+                    <i class="bi bi-send-fill"></i>
+                </button>
+
+            </form>
+
+        </aside>
+
+        <!-- SHARED CLASSROOM CONTROLS -->
             <!-- CLASSROOM CONTROLS -->
             <div class="classroom-controls">
 
@@ -199,94 +290,6 @@
                 </button>
 
             </div>
-
-            <!-- FOOTER -->
-            <div class="classroom-footer">
-
-                <span>
-                    <i class="bi bi-shield-check"></i>
-                    Secure classroom connection
-                </span>
-
-                <span id="classDuration">
-                    Session in progress
-                </span>
-
-            </div>
-
-        </section>
-
-        <!-- CHAT PANEL -->
-        <aside
-            class="classroom-chat"
-            id="chatPanel"
-        >
-
-            <div class="chat-header">
-
-                <div>
-                    <h3>Classroom Chat</h3>
-                    <p>Messages shared in this session</p>
-                </div>
-
-                <button
-                    type="button"
-                    id="closeChatButton"
-                    aria-label="Close chat"
-                >
-                    <i class="bi bi-x-lg"></i>
-                </button>
-
-            </div>
-
-            <!-- CHAT MESSAGES -->
-            <div
-                class="chat-messages"
-                id="chatMessages"
-            >
-
-                <div
-                    class="chat-empty"
-                    id="chatEmpty"
-                >
-                    <i class="bi bi-chat-square-text"></i>
-
-                    <strong>No messages yet</strong>
-
-                    <span>
-                        Start a conversation with the other participant.
-                    </span>
-                </div>
-
-            </div>
-
-            <!-- CHAT INPUT -->
-            <form
-                class="chat-input-area"
-                id="chatForm"
-            >
-
-                <input
-                    type="text"
-                    id="chatInput"
-                    placeholder="Type a message..."
-                    maxlength="1000"
-                    autocomplete="off"
-                    disabled
-                >
-
-                <button
-                    type="submit"
-                    id="sendChatButton"
-                    disabled
-                    aria-label="Send message"
-                >
-                    <i class="bi bi-send-fill"></i>
-                </button>
-
-            </form>
-
-        </aside>
 
     </main>
 

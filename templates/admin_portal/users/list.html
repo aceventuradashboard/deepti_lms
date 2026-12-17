@@ -19,47 +19,6 @@
 {% block content %}
 
 <style>
-    .user-kpi-card {
-        border: 0;
-        border-radius: 12px;
-        box-shadow: 0 2px 8px rgba(15, 23, 42, .05);
-        height: 100%;
-    }
-
-    .user-kpi-card .card-body {
-        padding: 13px 17px;
-        min-height: 84px;
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-    }
-
-    .user-kpi-label {
-        color: #64748b;
-        font-size: 12px;
-        margin-bottom: 3px;
-    }
-
-    .user-kpi-value {
-        font-size: 23px;
-        font-weight: 700;
-        line-height: 1.15;
-        margin: 0;
-    }
-
-    .user-kpi-icon {
-        font-size: 25px;
-    }
-
-    .user-role-card .card-body {
-        min-height: 68px;
-        padding: 11px 17px;
-    }
-
-    .user-role-card .user-kpi-value {
-        font-size: 21px;
-    }
-
     .user-filters .card-body {
         padding: 17px;
     }
@@ -93,76 +52,6 @@
         padding: 0;
     }
 </style>
-
-<!-- Compact user statistics -->
-<div class="row g-3 mb-3">
-
-    <div class="col-md-4">
-        <div class="card user-kpi-card">
-            <div class="card-body">
-                <div>
-                    <div class="user-kpi-label">Total Users</div>
-                    <h3 class="user-kpi-value">{{ total_users }}</h3>
-                </div>
-                <i class="bi bi-people user-kpi-icon text-primary"></i>
-            </div>
-        </div>
-    </div>
-
-    <div class="col-md-4">
-        <div class="card user-kpi-card">
-            <div class="card-body">
-                <div>
-                    <div class="user-kpi-label">Active Users</div>
-                    <h3 class="user-kpi-value text-success">{{ active_users }}</h3>
-                </div>
-                <i class="bi bi-person-check user-kpi-icon text-success"></i>
-            </div>
-        </div>
-    </div>
-
-    <div class="col-md-4">
-        <div class="card user-kpi-card">
-            <div class="card-body">
-                <div>
-                    <div class="user-kpi-label">Inactive Users</div>
-                    <h3 class="user-kpi-value text-danger">{{ inactive_users }}</h3>
-                </div>
-                <i class="bi bi-person-x user-kpi-icon text-danger"></i>
-            </div>
-        </div>
-    </div>
-
-</div>
-
-<!-- Compact role statistics -->
-<div class="row g-3 mb-3">
-
-    <div class="col-md-6">
-        <div class="card user-kpi-card user-role-card">
-            <div class="card-body">
-                <div>
-                    <div class="user-kpi-label">Teachers</div>
-                    <h4 class="user-kpi-value">{{ teacher_count }}</h4>
-                </div>
-                <i class="bi bi-person-video3 user-kpi-icon text-primary"></i>
-            </div>
-        </div>
-    </div>
-
-    <div class="col-md-6">
-        <div class="card user-kpi-card user-role-card">
-            <div class="card-body">
-                <div>
-                    <div class="user-kpi-label">Parents</div>
-                    <h4 class="user-kpi-value">{{ parent_count }}</h4>
-                </div>
-                <i class="bi bi-people user-kpi-icon text-info"></i>
-            </div>
-        </div>
-    </div>
-
-</div>
 
 <!-- Search and filters -->
 <div class="card border-0 shadow-sm mb-3 user-filters">
@@ -231,10 +120,12 @@
 <div class="card border-0 shadow-sm">
 
     <div class="card-header bg-white py-3">
-        <h5 class="mb-1 fw-semibold">All Users</h5>
-        <small class="text-muted">
-            Showing {{ page_obj.paginator.count }} matching accounts
-        </small>
+        <h5 class="mb-1 fw-semibold">Users</h5>
+        {% if has_filters %}
+            <small class="text-muted">Showing {{ page_obj.paginator.count }} matching accounts</small>
+        {% else %}
+            <small class="text-muted">Apply a search or select a role/status to view users.</small>
+        {% endif %}
     </div>
 
     <div class="table-responsive">
@@ -333,10 +224,13 @@
                 <tr>
                     <td colspan="7" class="text-center py-5">
                         <i class="bi bi-people fs-1 text-muted"></i>
-                        <h6 class="mt-3">No users found</h6>
-                        <p class="text-muted mb-0">
-                            Try changing your search or filters.
-                        </p>
+                        {% if has_filters %}
+                            <h6 class="mt-3">No matching users</h6>
+                            <p class="text-muted mb-0">Try changing your search or filters.</p>
+                        {% else %}
+                            <h6 class="mt-3">Select filters to view users</h6>
+                            <p class="text-muted mb-0">Choose a role or status, or enter a name, email or phone number and click Filter.</p>
+                        {% endif %}
                     </td>
                 </tr>
                 {% endfor %}

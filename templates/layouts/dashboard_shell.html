@@ -36,5 +36,97 @@
     </div>
   </div>
 
+  <style id="lms-compact-stat-cards">
+    /* Shared compact treatment for overview / KPI cards across portals. */
+    body.role-admin .dashboard-kpi,
+    body.role-admin .subject-summary > [class*="col-"] > .card,
+    body.role-admin .user-kpi-card,
+    body.role-admin .teacher-dashboard .stat-card,
+    body.role-admin .fee-kpi,
+    body.role-teacher .teacher-stat-card,
+    body.role-teacher .dashboard-stat-card,
+    body.role-teacher .students-stat-card,
+    body.role-teacher .profile-stat-card,
+    body.role-teacher .timetable-summary-card {
+      min-height: 0 !important;
+      height: auto !important;
+      padding: 12px 15px !important;
+      border: 1px solid #e8edf3 !important;
+      border-radius: 11px !important;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, .045) !important;
+      background: #fff !important;
+      transition: border-color .18s ease, box-shadow .18s ease !important;
+    }
+
+    body.role-admin .dashboard-kpi:hover,
+    body.role-admin .user-kpi-card:hover,
+    body.role-admin .teacher-dashboard .stat-card:hover,
+    body.role-teacher .teacher-stat-card:hover,
+    body.role-teacher .dashboard-stat-card:hover,
+    body.role-teacher .students-stat-card:hover,
+    body.role-teacher .profile-stat-card:hover,
+    body.role-teacher .timetable-summary-card:hover {
+      transform: none !important;
+      border-color: #d7e0eb !important;
+      box-shadow: 0 3px 9px rgba(15, 23, 42, .065) !important;
+    }
+
+    body.role-admin .subject-summary .card-body,
+    body.role-admin .teacher-dashboard .stat-card .card-body,
+    body.role-admin .user-kpi-card .card-body {
+      min-height: 0 !important;
+      padding: 10px 14px !important;
+    }
+
+    body.role-admin .dashboard-kpi .kpi-icon {
+      width: 34px !important;
+      height: 34px !important;
+      margin: 0 0 8px !important;
+      border-radius: 9px !important;
+      font-size: 17px !important;
+    }
+    body.role-admin .dashboard-kpi .kpi-number,
+    body.role-admin .user-kpi-value,
+    body.role-admin .teacher-dashboard .stat-number,
+    body.role-teacher .teacher-stat-card h2,
+    body.role-teacher .dashboard-stat-card h2,
+    body.role-teacher .students-stat-card h2,
+    body.role-teacher .profile-stat-card h3,
+    body.role-teacher .timetable-summary-card h3 {
+      font-size: 21px !important;
+      line-height: 1.15 !important;
+      margin: 2px 0 0 !important;
+      font-weight: 650 !important;
+    }
+    body.role-admin .dashboard-kpi .kpi-label,
+    body.role-admin .user-kpi-label,
+    body.role-admin .fee-kpi small {
+      font-size: 12px !important;
+      line-height: 1.3 !important;
+      margin: 0 !important;
+    }
+    body.role-admin .dashboard-kpi .kpi-description {
+      font-size: 11px !important;
+      line-height: 1.3 !important;
+      margin-top: 3px !important;
+    }
+    body.role-admin .fee-kpi { padding: 11px 13px !important; }
+    body.role-admin .fee-kpi strong { font-size: 19px !important; }
+
+    @media (max-width: 767.98px) {
+      body.role-admin .dashboard-kpi,
+      body.role-admin .user-kpi-card,
+      body.role-admin .teacher-dashboard .stat-card,
+      body.role-admin .fee-kpi,
+      body.role-teacher .teacher-stat-card,
+      body.role-teacher .dashboard-stat-card,
+      body.role-teacher .students-stat-card,
+      body.role-teacher .profile-stat-card,
+      body.role-teacher .timetable-summary-card {
+        padding: 10px 11px !important;
+      }
+    }
+  </style>
+
   {% include "components/modal_confirm.html" %}
 {% endblock %}

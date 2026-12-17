@@ -310,6 +310,9 @@
 document.addEventListener("DOMContentLoaded", function () {
     const roleField = document.getElementById("id_role");
     const teacherSection = document.getElementById("teacherProfileSection");
+    const passwordField = document.getElementById("id_password");
+    const confirmPasswordField = document.getElementById("id_confirm_password");
+    const userForm = confirmPasswordField ? confirmPasswordField.closest("form") : null;
 
     function toggleTeacherFields() {
         if (!roleField || !teacherSection) return;
@@ -321,6 +324,48 @@ document.addEventListener("DOMContentLoaded", function () {
     if (roleField) {
         roleField.addEventListener("change", toggleTeacherFields);
         toggleTeacherFields();
+    }
+
+    // Validate password confirmation as the user types, without waiting for submit.
+    if (passwordField && confirmPasswordField) {
+        let mismatchMessage = confirmPasswordField.parentElement.querySelector(
+            "[data-password-mismatch]"
+        );
+
+        if (!mismatchMessage) {
+            mismatchMessage = document.createElement("div");
+            mismatchMessage.className = "field-error text-danger mt-1";
+            mismatchMessage.setAttribute("data-password-mismatch", "true");
+            mismatchMessage.setAttribute("role", "alert");
+            mismatchMessage.textContent = "The passwords do not match.";
+            mismatchMessage.hidden = true;
+            confirmPasswordField.insertAdjacentElement("afterend", mismatchMessage);
+        }
+
+        function validatePasswordMatch() {
+            const confirmValue = confirmPasswordField.value;
+            const hasMismatch = confirmValue.length > 0 &&
+                passwordField.value !== confirmValue;
+
+            mismatchMessage.hidden = !hasMismatch;
+            confirmPasswordField.setCustomValidity(
+                hasMismatch ? "The passwords do not match." : ""
+            );
+            confirmPasswordField.setAttribute("aria-invalid", hasMismatch ? "true" : "false");
+            return !hasMismatch;
+        }
+
+        passwordField.addEventListener("input", validatePasswordMatch);
+        confirmPasswordField.addEventListener("input", validatePasswordMatch);
+
+        if (userForm) {
+            userForm.addEventListener("submit", function (event) {
+                if (!validatePasswordMatch()) {
+                    event.preventDefault();
+                    confirmPasswordField.focus();
+                }
+            });
+        }
     }
 });
 </script>

@@ -44,6 +44,31 @@ def teacher_profile_values(form):
 
 
 class UserCreateForm(forms.ModelForm):
+    # Explicit form-level limits keep the Create User UI and backend validation
+    # aligned without changing the existing database schema.
+    first_name = forms.CharField(
+        max_length=50,
+        widget=forms.TextInput(attrs={"class": "form-control", "maxlength": "50"}),
+    )
+    last_name = forms.CharField(
+        required=False,
+        max_length=50,
+        widget=forms.TextInput(attrs={"class": "form-control", "maxlength": "50"}),
+    )
+    email = forms.EmailField(
+        max_length=254,
+        widget=forms.EmailInput(attrs={"class": "form-control", "maxlength": "254"}),
+    )
+    phone_number = forms.CharField(
+        required=False,
+        max_length=15,
+        widget=forms.TextInput(attrs={
+            "class": "form-control",
+            "maxlength": "15",
+            "inputmode": "tel",
+        }),
+    )
+
     qualification = forms.CharField(
         required=False,
         max_length=200,
@@ -82,12 +107,22 @@ class UserCreateForm(forms.ModelForm):
 
     password = forms.CharField(
         label="Temporary password",
-        widget=forms.PasswordInput(attrs={"class": "form-control"}),
+        max_length=128,
+        widget=forms.PasswordInput(attrs={
+            "class": "form-control",
+            "maxlength": "128",
+            "autocomplete": "new-password",
+        }),
         help_text="The user can change this after signing in.",
     )
     confirm_password = forms.CharField(
         label="Confirm password",
-        widget=forms.PasswordInput(attrs={"class": "form-control"}),
+        max_length=128,
+        widget=forms.PasswordInput(attrs={
+            "class": "form-control",
+            "maxlength": "128",
+            "autocomplete": "new-password",
+        }),
     )
 
     class Meta:

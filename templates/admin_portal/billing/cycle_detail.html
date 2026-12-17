@@ -1,105 +1,83 @@
 {% extends "admin_base.html" %}
 {% block title %}Monthly Fee Statement{% endblock %}
 {% block page_title %}Monthly Fee Statement{% endblock %}
-{% block page_subtitle %}<p class="page-subtitle">Review the monthly attendance calculation, advance balance and amount payable before approval.</p>{% endblock %}
+{% block page_subtitle %}<p class="page-subtitle">Review the fee for this child and course, then approve and share it with the parent.</p>{% endblock %}
 {% block content %}
 {% if messages %}{% for message in messages %}<div class="alert alert-{{ message.tags }} alert-dismissible fade show">{{ message }}<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>{% endfor %}{% endif %}
 <style>
-.fee-panel{background:#fff;border:1px solid #e7edf3;border-radius:14px}
-.fee-kpi{background:#f8fafc;border:1px solid #edf1f5;border-radius:11px;padding:15px;height:100%}
-.fee-kpi small{display:block;color:#64748b;font-size:12px}.fee-kpi strong{display:block;font-size:23px;color:#1e293b}
+.ms-wrap{display:grid;gap:16px}.ms-card{background:#fff;border:1px solid #e4eaf1;border-radius:13px;overflow:hidden}.ms-card-head{padding:15px 18px;border-bottom:1px solid #edf1f5}.ms-card-body{padding:18px}.ms-label{font-size:11px;color:#64748b;text-transform:uppercase;letter-spacing:.045em;font-weight:700}.ms-title{font-size:18px;font-weight:700;color:#172033;margin:3px 0}.ms-meta{font-size:13px;color:#64748b}.ms-status{display:inline-flex;align-items:center;padding:6px 11px;border-radius:20px;font-size:12px;font-weight:700;background:#eef4ff;color:#2456a6}.ms-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.ms-stat{border:1px solid #e8edf3;background:#f8fafc;border-radius:10px;padding:13px}.ms-stat span{display:block;color:#64748b;font-size:12px;margin-bottom:5px}.ms-stat strong{font-size:20px;color:#172033}.ms-stat.payable{background:#eff6ff;border-color:#d8e7ff}.ms-stat.payable strong{color:#1757a6}.ms-section-title{font-size:16px;font-weight:700;margin:0}.ms-help{font-size:12px;color:#64748b;margin:4px 0 0}.ms-actions{display:flex;gap:8px;flex-wrap:wrap}.ms-table th{font-size:10px;text-transform:uppercase;letter-spacing:.04em;color:#64748b;background:#f7f9fc;white-space:nowrap}.ms-table td,.ms-table th{padding:10px 13px;vertical-align:middle}.ms-subtle{font-size:12px;color:#64748b}
+@media(max-width:767px){.ms-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.ms-card-body{padding:14px}.ms-stat strong{font-size:18px}}
 </style>
-<div class="fee-panel p-4 mb-4">
-  <div class="d-flex justify-content-between flex-wrap gap-3">
-    <div><div class="small text-muted">STUDENT FEE PROFILE</div><h4 class="mb-1">{{ cycle.academic_mapping.student }}</h4><div class="text-muted">{{ cycle.academic_mapping.subject }} · {{ cycle.academic_mapping.teacher }}</div><div class="small text-muted mt-2">{{ cycle.start_date|date:"d M Y" }} – {{ cycle.end_date|date:"d M Y" }}</div></div>
-    <div class="text-md-end"><span class="badge text-bg-primary">{{ cycle.get_status_display }}</span><div class="small text-muted mt-2">Parent sharing date</div><strong>{{ cycle.notification_date|date:"d M Y"|default:"Not selected" }}</strong>{% if cycle.notification_time %}<div class="small text-muted">{{ cycle.notification_time|time:"h:i A" }}</div>{% endif %}</div>
-  </div>
-</div>
-{% if not statement %}
-  <div class="fee-panel p-4">
-    <h5 class="fw-bold">Calculate this month's fee</h5>
-    <p class="text-muted">Only sessions marked Present are charged. The enrolment advance is applied automatically.</p>
-    <form method="post" action="{% url 'billing:statement_generate' cycle.pk %}">{% csrf_token %}<button class="btn btn-primary">Calculate Monthly Fee</button></form>
-  </div>
-{% else %}
-  <div class="row g-3 mb-4">
-    <div class="col-6 col-lg-3"><div class="fee-kpi"><small>Attended sessions</small><strong>{{ charge_count }}</strong></div></div>
-    <div class="col-6 col-lg-3"><div class="fee-kpi"><small>Compensation</small><strong>₹{{ statement.gross_amount|floatformat:2 }}</strong></div></div>
-    <div class="col-6 col-lg-3"><div class="fee-kpi"><small>Advance applied</small><strong>₹{{ statement.advance_applied|floatformat:2 }}</strong></div></div>
-    <div class="col-6 col-lg-3"><div class="fee-kpi"><small>Amount payable</small><strong class="text-primary">₹{{ statement.net_payable|floatformat:2 }}</strong></div></div>
-  </div>
-
-  <div class="fee-panel p-4 mb-4">
-    <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-3">
-      <div><h5 class="fw-bold mb-1">Fee calculation and approval</h5><p class="small text-muted mb-0">Calculated values can be reviewed and edited before approval.</p></div>
-      {% if can_edit %}<span class="badge text-bg-warning">Draft · Editable</span>{% else %}<span class="badge text-bg-success">{{ statement.get_status_display }}</span>{% endif %}
+<div class="ms-wrap">
+  <section class="ms-card">
+    <div class="ms-card-body d-flex justify-content-between align-items-start flex-wrap gap-3">
+      <div>
+        <div class="ms-label">Student</div>
+        <h2 class="ms-title">{{ cycle.academic_mapping.student }}</h2>
+        <div class="ms-meta">{{ cycle.academic_mapping.subject }} <span class="mx-1">·</span> Teacher: {{ cycle.academic_mapping.teacher }}</div>
+        <div class="ms-meta mt-2">Billing period: <strong>{{ cycle.start_date|date:"d M Y" }} – {{ cycle.end_date|date:"d M Y" }}</strong></div>
+      </div>
+      <div class="text-md-end"><span class="ms-status">{{ cycle.get_status_display }}</span><div class="ms-label mt-3">Parent sharing schedule</div><div class="fw-semibold">{{ cycle.notification_date|date:"d M Y"|default:"Not scheduled" }}{% if cycle.notification_time %} · {{ cycle.notification_time|time:"h:i A" }}{% endif %}</div></div>
     </div>
-    {% if can_edit %}
-      <form method="post">{% csrf_token %}
-        <div class="row g-3">
-          <div class="col-md-4"><label class="form-label">Compensation (₹)</label><input type="number" min="0" step="0.01" name="gross_amount" id="grossAmount" class="form-control" value="{{ statement.gross_amount }}" required><div class="form-text">Attended sessions × fee per session. Editable.</div></div>
-          <div class="col-md-4"><label class="form-label">Advance applied (₹)</label><input type="number" min="0" step="0.01" name="advance_applied" id="advanceApplied" class="form-control" value="{{ statement.advance_applied }}" required><div class="form-text">From the enrolment advance ledger. Editable within available balance.</div></div>
-          <div class="col-md-4"><label class="form-label">Amount payable (₹)</label><input type="number" min="0" step="0.01" name="net_payable" id="netPayable" class="form-control" value="{{ statement.net_payable }}" required><div class="form-text">Editable before approval.</div></div>
-          <div class="col-md-6"><label class="form-label">Share with parent on</label><input type="date" name="notification_date" class="form-control" value="{{ cycle.notification_date|date:'Y-m-d' }}" min="{{ cycle.end_date|date:'Y-m-d' }}" required></div>
-          <div class="col-md-6"><label class="form-label">Share time (optional)</label><input type="time" name="notification_time" class="form-control" value="{{ cycle.notification_time|time:'H:i' }}"></div>
-          <div class="col-12"><label class="form-label">Message to parent</label><textarea name="parent_message" class="form-control" rows="2">{{ cycle.parent_message }}</textarea></div>
-          <div class="col-12"><label class="form-label">Admin remarks (internal)</label><textarea name="admin_remarks" class="form-control" rows="2">{{ statement.admin_remarks }}</textarea></div>
-          <div class="col-12 d-flex gap-2 flex-wrap"><button class="btn btn-outline-primary">Save Changes</button><button type="button" class="btn btn-light border" id="recalculatePayable">Calculate Payable</button></div>
+  </section>
+
+  {% if not statement %}
+    <section class="ms-card"><div class="ms-card-body">
+      <h3 class="ms-section-title">Generate this month's fee</h3>
+      <p class="ms-help mb-3">The system calculates the fee using sessions marked Present and the available enrolment advance.</p>
+      <form method="post" action="{% url 'billing:statement_generate' cycle.pk %}">{% csrf_token %}<button class="btn btn-primary">Calculate Fee</button></form>
+    </div></section>
+  {% else %}
+    <section class="ms-card">
+      <div class="ms-card-head"><h3 class="ms-section-title">Fee summary</h3><p class="ms-help">A quick breakdown of this month's calculation.</p></div>
+      <div class="ms-card-body">
+        <div class="ms-summary">
+          <div class="ms-stat"><span>Attended sessions</span><strong>{{ charge_count }}</strong></div>
+          <div class="ms-stat"><span>Gross fee</span><strong>₹{{ statement.gross_amount|floatformat:2 }}</strong></div>
+          <div class="ms-stat"><span>Advance deducted</span><strong>₹{{ statement.advance_applied|floatformat:2 }}</strong></div>
+          <div class="ms-stat payable"><span>Final amount payable</span><strong>₹{{ statement.net_payable|floatformat:2 }}</strong></div>
         </div>
-      </form>
-    {% else %}
-      <div class="row g-3"><div class="col-md-4"><small class="text-muted">Compensation</small><h5>₹{{ statement.gross_amount|floatformat:2 }}</h5></div><div class="col-md-4"><small class="text-muted">Advance applied</small><h5>₹{{ statement.advance_applied|floatformat:2 }}</h5></div><div class="col-md-4"><small class="text-muted">Parent payable</small><h5>₹{{ statement.net_payable|floatformat:2 }}</h5></div></div>
-      {% if statement.admin_remarks %}<hr><small class="text-muted">Admin remarks</small><p class="mb-0">{{ statement.admin_remarks }}</p>{% endif %}
-    {% endif %}
-  </div>
+        {% if statement.net_payable <= 0 %}<div class="alert alert-success mt-3 mb-0">The available advance covers this month's fee. No payment is due from the parent.</div>{% endif %}
+      </div>
+    </section>
 
-  {% if can_generate %}<form method="post" action="{% url 'billing:statement_generate' cycle.pk %}" class="mb-3">{% csrf_token %}<button class="btn btn-outline-secondary">Recalculate from attendance and advance</button></form>{% endif %}
+    <section class="ms-card">
+      <div class="ms-card-head d-flex justify-content-between align-items-start flex-wrap gap-2"><div><h3 class="ms-section-title">Review and share with parent</h3><p class="ms-help">Check the amount and sharing details before approval.</p></div>{% if can_edit %}<span class="badge text-bg-warning">Draft · Needs review</span>{% else %}<span class="badge text-bg-success">{{ statement.get_status_display }}</span>{% endif %}</div>
+      <div class="ms-card-body">
+      {% if can_edit %}
+        <form method="post">{% csrf_token %}
+          <div class="row g-3">
+            <div class="col-md-4"><label class="form-label fw-semibold">Gross fee (₹)</label><input type="number" min="0" step="0.01" name="gross_amount" id="grossAmount" class="form-control" value="{{ statement.gross_amount }}" required><div class="form-text">Based on attended sessions.</div></div>
+            <div class="col-md-4"><label class="form-label fw-semibold">Advance to deduct (₹)</label><input type="number" min="0" step="0.01" name="advance_applied" id="advanceApplied" class="form-control" value="{{ statement.advance_applied }}" required><div class="form-text">Available advance: ₹{{ available_advance|floatformat:2 }}</div></div>
+            <div class="col-md-4"><label class="form-label fw-semibold">Final amount payable (₹)</label><input type="number" min="0" step="0.01" name="net_payable" id="netPayable" class="form-control" value="{{ statement.net_payable }}" required><div class="form-text">Gross fee minus advance deduction.</div></div>
+            <div class="col-md-6"><label class="form-label fw-semibold">Share statement on</label><input type="date" name="notification_date" class="form-control" value="{{ cycle.notification_date|date:'Y-m-d' }}" min="{{ cycle.end_date|date:'Y-m-d' }}" required></div>
+            <div class="col-md-6"><label class="form-label fw-semibold">Sharing time (optional)</label><input type="time" name="notification_time" class="form-control" value="{{ cycle.notification_time|time:'H:i' }}"></div>
+            <div class="col-12"><label class="form-label fw-semibold">Message to parent (optional)</label><textarea name="parent_message" class="form-control" rows="2" placeholder="Add a note for the parent">{{ cycle.parent_message }}</textarea></div>
+            <div class="col-12"><label class="form-label fw-semibold">Internal admin remarks (optional)</label><textarea name="admin_remarks" class="form-control" rows="2" placeholder="Visible to admin only">{{ statement.admin_remarks }}</textarea></div>
+            <div class="col-12 ms-actions"><button class="btn btn-primary">Save Review</button><button type="button" class="btn btn-outline-secondary" id="recalculatePayable">Recalculate amount</button></div>
+          </div>
+        </form>
+      {% else %}
+        <div class="row g-3"><div class="col-md-4"><div class="ms-label">Gross fee</div><strong>₹{{ statement.gross_amount|floatformat:2 }}</strong></div><div class="col-md-4"><div class="ms-label">Advance deducted</div><strong>₹{{ statement.advance_applied|floatformat:2 }}</strong></div><div class="col-md-4"><div class="ms-label">Parent payable</div><strong class="text-primary">₹{{ statement.net_payable|floatformat:2 }}</strong></div></div>
+        {% if statement.admin_remarks %}<hr><div class="ms-label">Internal admin remarks</div><p class="mb-0">{{ statement.admin_remarks }}</p>{% endif %}
+      {% endif %}
+      </div>
+    </section>
 
-  {% if can_approve %}
-    <div class="fee-panel p-4 mb-4 d-flex justify-content-between align-items-center flex-wrap gap-3">
-      <div><h5 class="fw-bold mb-1">Approve fee statement</h5><p class="text-muted mb-0">After approval, it becomes visible in the Parent Fee tab on the selected date and time.</p></div>
-      <form method="post" action="{% url 'billing:statement_approve' statement.pk %}">{% csrf_token %}<button class="btn btn-success">Approve Fee Statement</button></form>
-    </div>
+    {% if can_generate %}<div class="d-flex justify-content-end"><form method="post" action="{% url 'billing:statement_generate' cycle.pk %}">{% csrf_token %}<button class="btn btn-outline-secondary btn-sm">Recalculate from attendance</button></form></div>{% endif %}
+
+    {% if can_approve %}<section class="ms-card"><div class="ms-card-body d-flex justify-content-between align-items-center flex-wrap gap-3"><div><h3 class="ms-section-title">Ready to approve?</h3><p class="ms-help">Approval makes the statement available to the parent on the scheduled date and time.</p></div><form method="post" action="{% url 'billing:statement_approve' statement.pk %}">{% csrf_token %}<button class="btn btn-success">Approve and schedule sharing</button></form></div></section>{% endif %}
+
+    {% if statement.status == "APPROVED" %}{% if is_due_to_parent %}<div class="alert alert-success mb-0">This statement is available in the Parent Fee tab.</div>{% else %}<div class="alert alert-info mb-0">Approved. It will appear in the Parent Fee tab on {{ cycle.notification_date|date:"d M Y" }}{% if cycle.notification_time %} at {{ cycle.notification_time|time:"h:i A" }}{% endif %}.</div>{% endif %}{% elif statement.status == "NOTIFIED" %}<div class="alert alert-success mb-0">This statement has been shared with the parent.</div>{% endif %}
+
+    <section class="ms-card"><div class="ms-card-head"><h3 class="ms-section-title">Attendance included in this fee</h3><p class="ms-help">Only sessions marked Present are included in the calculation.</p></div><div class="table-responsive"><table class="table table-hover ms-table mb-0"><thead><tr><th>Date</th><th>Session time</th><th>Fee</th></tr></thead><tbody>{% for item in session_items %}{% if item.line_type == "CHARGE" %}<tr><td>{{ item.session.scheduled_date|date:"d M Y" }}</td><td>{{ item.session.start_time|time:"h:i A" }} – {{ item.session.end_time|time:"h:i A" }}</td><td>₹{{ item.amount|floatformat:2 }}</td></tr>{% endif %}{% empty %}<tr><td colspan="3" class="text-center text-muted py-4">No attended sessions in this billing period.</td></tr>{% endfor %}</tbody></table></div></section>
+
+    {% if payment %}<section class="ms-card"><div class="ms-card-head"><h3 class="ms-section-title">Parent payment</h3><p class="ms-help">Review the receipt submitted by the parent.</p></div><div class="ms-card-body"><div class="d-flex flex-wrap gap-4 mb-3"><div><div class="ms-label">Payment status</div><strong>{{ payment.get_status_display }}</strong></div><div><div class="ms-label">Transaction reference</div><strong>{{ payment.transaction_reference|default:"Not provided" }}</strong></div></div>{% if payment.receipt %}<a class="btn btn-outline-primary btn-sm" href="{% url 'billing:receipt_view' payment.pk %}" target="_blank" rel="noopener">View uploaded receipt</a>{% endif %}{% if payment.status != "PAID" %}<form method="post" action="{% url 'billing:payment_verify' payment.pk %}" class="mt-3">{% csrf_token %}<textarea name="admin_note" class="form-control mb-2" rows="2" placeholder="Admin note (optional)"></textarea><div class="ms-actions"><button name="action" value="approve" class="btn btn-success">Confirm payment</button><button name="action" value="reject" class="btn btn-outline-danger">Reject receipt</button></div></form>{% else %}<span class="badge text-bg-success">{% if payment.verified_by %}Manually verified{% else %}PhonePe confirmed{% endif %}</span>{% endif %}</div></section>{% endif %}
+
+    {% if gateway_transactions %}<details class="ms-card"><summary class="ms-card-head fw-semibold" style="cursor:pointer">PhonePe transaction history <span class="ms-subtle">(optional details)</span></summary><div class="table-responsive"><table class="table table-sm ms-table mb-0"><thead><tr><th>Order ID</th><th>Amount</th><th>Gateway status</th><th>Transaction ID</th><th>Receipt</th></tr></thead><tbody>{% for txn in gateway_transactions %}<tr><td>{{ txn.merchant_order_id }}</td><td>₹{{ txn.amount|floatformat:2 }}</td><td>{{ txn.get_status_display }}</td><td>{{ txn.transaction_id|default:"—" }}</td><td>{% if txn.receipt %}<a href="{% url 'billing:generated_receipt_view' txn.receipt.pk %}" target="_blank" rel="noopener">View receipt</a>{% else %}—{% endif %}</td></tr>{% endfor %}</tbody></table></div></details>{% endif %}
   {% endif %}
-
-  {% if statement.net_payable <= 0 %}
-    <div class="alert alert-success">Covered by Advance — no additional payment is required from the parent.</div>
-  {% endif %}
-
-  {% if statement.status == "APPROVED" %}
-    {% if is_due_to_parent %}<div class="alert alert-success">This statement is available in the Parent Fee tab.</div>
-    {% else %}<div class="alert alert-info">Approved and scheduled. It will appear in the Parent Fee tab on {{ cycle.notification_date|date:"d M Y" }}{% if cycle.notification_time %} at {{ cycle.notification_time|time:"h:i A" }}{% endif %}.</div>{% endif %}
-  {% elif statement.status == "NOTIFIED" %}<div class="alert alert-success">This statement was previously shared with the parent.</div>{% endif %}
-
-  <div class="fee-panel p-4 mb-4">
-    <h5 class="fw-bold">Attended sessions included</h5>
-    <div class="table-responsive"><table class="table table-sm align-middle mb-0"><thead><tr><th>Date</th><th>Time</th><th>Fee</th></tr></thead><tbody>
-      {% for item in session_items %}{% if item.line_type == "CHARGE" %}<tr><td>{{ item.session.scheduled_date|date:"d M Y" }}</td><td>{{ item.session.start_time|time:"h:i A" }} – {{ item.session.end_time|time:"h:i A" }}</td><td>₹{{ item.amount|floatformat:2 }}</td></tr>{% endif %}{% empty %}<tr><td colspan="3" class="text-muted text-center">No attended sessions in this billing period.</td></tr>{% endfor %}
-    </tbody></table></div>
-  </div>
-
-  {% if payment %}
-    <div class="fee-panel p-4">
-      <h5 class="fw-bold">Parent payment receipt</h5>
-      <p class="mb-2"><strong>Status:</strong> {{ payment.get_status_display }}</p>
-      <p class="mb-3"><strong>Transaction reference:</strong> {{ payment.transaction_reference|default:"Not provided" }}</p>
-      {% if payment.receipt %}<a class="btn btn-outline-primary" href="{% url 'billing:receipt_view' payment.pk %}" target="_blank" rel="noopener">View uploaded receipt</a>{% endif %}
-      {% if payment.status != "PAID" %}
-        <form method="post" action="{% url 'billing:payment_verify' payment.pk %}" class="mt-3">{% csrf_token %}<textarea name="admin_note" class="form-control mb-2" rows="2" placeholder="Admin note (optional)"></textarea><button name="action" value="approve" class="btn btn-success">Confirm Payment</button><button name="action" value="reject" class="btn btn-outline-danger ms-2">Reject Receipt</button></form>
-      {% else %}<span class="badge text-bg-success">{% if payment.verified_by %}Manually verified{% else %}PhonePe confirmed{% endif %}</span>{% endif %}
-    </div>
-  {% endif %}
-
-  {% if gateway_transactions %}
-    <div class="fee-panel p-4 mt-3">
-      <h5 class="fw-bold">PhonePe transaction history</h5>
-      <div class="table-responsive"><table class="table table-sm align-middle mb-0"><thead><tr><th>Order ID</th><th>Amount</th><th>Gateway status</th><th>Transaction ID</th><th>Receipt</th></tr></thead><tbody>
-      {% for txn in gateway_transactions %}<tr><td>{{ txn.merchant_order_id }}</td><td>₹{{ txn.amount|floatformat:2 }}</td><td>{{ txn.get_status_display }}</td><td>{{ txn.transaction_id|default:"—" }}</td><td>{% if txn.receipt %}<a href="{% url 'billing:generated_receipt_view' txn.receipt.pk %}" target="_blank" rel="noopener">View receipt</a>{% else %}—{% endif %}</td></tr>{% endfor %}
-      </tbody></table></div>
-    </div>
-  {% endif %}
-{% endif %}
-<div class="mt-3"><a href="{% url 'billing:mapping_fee_form' cycle.academic_mapping_id %}" class="btn btn-light border">Back to Student Fee Profile</a></div>
+  <div><a href="{% url 'billing:mapping_fee_form' cycle.academic_mapping_id %}" class="btn btn-light border">Back to Student Fee Profile</a></div>
+</div>
 <script>
 (function () {
   const gross = document.getElementById("grossAmount");
@@ -112,8 +90,6 @@
     const advanceValue = Math.max(0, Number(advance.value || 0));
     payable.value = Math.max(0, grossValue - advanceValue).toFixed(2);
   }
-  gross.addEventListener("input", updatePayable);
-  advance.addEventListener("input", updatePayable);
   recalculate.addEventListener("click", updatePayable);
 })();
 </script>

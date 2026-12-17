@@ -336,24 +336,24 @@ class StudentListView(AdminRequiredMixin, View):
             "academic_mappings__teacher__user"
         ).all()
 
-        search = request.GET.get("search", "").strip()
-        status = request.GET.get("status", "")
+        student_name = request.GET.get("student", "").strip()
+        parent_name = request.GET.get("parent", "").strip()
+        has_filters = bool(student_name or parent_name)
 
-        if search:
-            students = students.filter(
-                Q(student_code__icontains=search) |
-                Q(first_name__icontains=search) |
-                Q(last_name__icontains=search) |
-                Q(parent__first_name__icontains=search) |
-                Q(parent__last_name__icontains=search) |
-                Q(parent__email__icontains=search)
-            )
-
-        if status == "active":
-            students = students.filter(is_active=True)
-
-        elif status == "inactive":
-            students = students.filter(is_active=False)
+        if not has_filters:
+            students = Student.objects.none()
+        else:
+            if student_name:
+                students = students.filter(
+                    Q(first_name__icontains=student_name)
+                    | Q(last_name__icontains=student_name)
+                )
+            if parent_name:
+                students = students.filter(
+                    Q(parent__first_name__icontains=parent_name)
+                    | Q(parent__last_name__icontains=parent_name)
+                    | Q(parent__email__icontains=parent_name)
+                )
 
         paginator = Paginator(students, 10)
         page_obj = paginator.get_page(request.GET.get("page"))
@@ -361,15 +361,9 @@ class StudentListView(AdminRequiredMixin, View):
         context = {
             "students": page_obj,
             "page_obj": page_obj,
-            "search": search,
-            "status": status,
-            "total_students": Student.objects.count(),
-            "active_students": Student.objects.filter(
-                is_active=True
-            ).count(),
-            "inactive_students": Student.objects.filter(
-                is_active=False
-            ).count(),
+            "student_name": student_name,
+            "parent_name": parent_name,
+            "has_filters": has_filters,
         }
 
         return render(request, self.template_name, context)

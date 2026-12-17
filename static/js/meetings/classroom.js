@@ -34,6 +34,7 @@ import {
     const chatPanel = document.getElementById("chatPanel");
     const chatToggleButton = document.getElementById("chatToggleButton");
     const closeChatButton = document.getElementById("closeChatButton");
+    const expandChatButton = document.getElementById("expandChatButton");
     const chatForm = document.getElementById("chatForm");
     const chatInput = document.getElementById("chatInput");
     const chatMessages = document.getElementById("chatMessages");
@@ -247,7 +248,7 @@ import {
 
         tile.className = source === Track.Source.ScreenShare
             ? "video-tile screen-share-tile"
-            : "video-tile camera-tile";
+            : `video-tile camera-tile ${isLocal ? "local-camera-tile" : "remote-camera-tile"}`;
 
         const label = document.createElement("span");
         label.className = "participant-label";
@@ -264,6 +265,10 @@ import {
     }
 
     function attachVideoTrack(track, tile) {
+        // LiveKit can raise more than one publication/track callback for the same
+        // participant track. Keep exactly one video element in each tile.
+        if (tile.querySelector("video.classroom-video")) return;
+
         const attachedElements = normalizeMediaElements(track.attach());
 
         attachedElements.forEach(video => {
@@ -536,6 +541,7 @@ import {
             );
 
             chatInput.value = "";
+            autoResizeChatInput();
         } catch (error) {
             console.error("Chat message failed:", error);
             showToast("Unable to send message.");
@@ -987,8 +993,41 @@ import {
     // CHAT PANEL
     // -----------------------------------------
 
+    function setChatHidden(hidden) {
+        chatPanel.classList.toggle("chat-hidden", hidden);
+        chatPanel.classList.remove("chat-expanded");
+        document.querySelector(".classroom-main")?.classList.toggle("chat-is-hidden", hidden);
+        chatToggleButton?.classList.toggle("active", !hidden);
+        updateChatExpandButton();
+        requestAnimationFrame(() => window.dispatchEvent(new Event("resize")));
+    }
+
     function toggleChat() {
-        chatPanel.classList.toggle("chat-hidden");
+        setChatHidden(!chatPanel.classList.contains("chat-hidden"));
+    }
+
+    function toggleChatExpanded() {
+        if (chatPanel.classList.contains("chat-hidden")) {
+            setChatHidden(false);
+        }
+        chatPanel.classList.toggle("chat-expanded");
+        updateChatExpandButton();
+        requestAnimationFrame(() => window.dispatchEvent(new Event("resize")));
+    }
+
+    function updateChatExpandButton() {
+        const expanded = chatPanel.classList.contains("chat-expanded");
+        const icon = expandChatButton?.querySelector("i");
+        if (icon) icon.className = expanded
+            ? "bi bi-arrows-angle-contract"
+            : "bi bi-arrows-angle-expand";
+        expandChatButton?.setAttribute("aria-label", expanded ? "Restore chat size" : "Expand chat");
+        expandChatButton?.setAttribute("title", expanded ? "Restore chat size" : "Expand chat");
+    }
+
+    function autoResizeChatInput() {
+        chatInput.style.height = "auto";
+        chatInput.style.height = `${Math.min(chatInput.scrollHeight, 144)}px`;
     }
 
     // -----------------------------------------
@@ -1030,6 +1069,15 @@ import {
 
     chatToggleButton.addEventListener("click", toggleChat);
     closeChatButton.addEventListener("click", toggleChat);
+    expandChatButton?.addEventListener("click", toggleChatExpanded);
+
+    chatInput.addEventListener("input", autoResizeChatInput);
+    chatInput.addEventListener("keydown", event => {
+        if (event.key === "Enter" && !event.shiftKey) {
+            event.preventDefault();
+            if (!chatForm.querySelector("button").disabled) chatForm.requestSubmit();
+        }
+    });
 
     chatForm.addEventListener("submit", sendChatMessage);
 

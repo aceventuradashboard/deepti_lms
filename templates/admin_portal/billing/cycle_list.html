@@ -1,67 +1,104 @@
 {% extends "admin_base.html" %}
 {% block title %}Fee Management{% endblock %}
 {% block page_title %}Fee Management{% endblock %}
-{% block page_subtitle %}<p class="page-subtitle">Manage each child's course fee profile, monthly statements, advances and parent payments.</p>{% endblock %}
+{% block page_subtitle %}<p class="page-subtitle">Select a child and billing month to review existing bills or generate any missing bills.</p>{% endblock %}
 {% block content %}
 {% if messages %}{% for message in messages %}<div class="alert alert-{{ message.tags }} alert-dismissible fade show">{{ message }}<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>{% endfor %}{% endif %}
 <style>
-.fee-stat{background:#fff;border:1px solid #e7edf3;border-radius:13px;padding:16px;height:100%}
-.fee-stat small{display:block;color:#64748b;font-size:12px}.fee-stat strong{font-size:25px;color:#1e293b}
-.fee-surface{background:#fff;border:1px solid #e7edf3;border-radius:14px}
-.fee-table th{font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:#64748b;white-space:nowrap}
-.fee-table td{vertical-align:middle}
+.fee-surface{background:#fff;border:1px solid #e3eaf1;border-radius:13px;overflow:hidden}
+.fee-table{margin:0}
+.fee-table th{font-size:10px;text-transform:uppercase;letter-spacing:.045em;color:#64748b;white-space:nowrap;background:#f6f8fb;padding:11px 14px}
+.fee-table td{vertical-align:middle;padding:12px 14px;font-size:13px}
+.fee-toolbar{padding:14px 16px}
+.fee-toolbar .form-label{margin-bottom:5px}
+.fee-month-chip{display:inline-flex;align-items:center;gap:6px;background:#e8f7ee;color:#167345;border:1px solid #c8ebd5;border-radius:999px;padding:5px 11px;font-size:12px;font-weight:700}
+.fee-help{font-size:12px;color:#64748b}
+.fee-empty{padding:22px!important;text-align:center;color:#64748b}
+@media(max-width:767.98px){.fee-toolbar .row{row-gap:10px}}
 </style>
-<div class="row g-3 mb-4">
-  <div class="col-6 col-lg-3"><div class="fee-stat"><small>Active fee profiles</small><strong>{{ report_rows|length }}</strong></div></div>
-  <div class="col-6 col-lg-3"><div class="fee-stat"><small>Billing periods</small><strong>{{ cycles.count }}</strong></div></div>
-  <div class="col-6 col-lg-3"><div class="fee-stat"><small>Receipt submitted</small><strong>{{ receipt_count }}</strong></div></div>
-  <div class="col-6 col-lg-3"><div class="fee-stat"><small>Payments confirmed</small><strong>{{ paid_count }}</strong></div></div>
-</div>
+
 <div class="fee-surface mb-4">
-  <div class="p-3 border-bottom"><form method="get" class="row g-2">
-    <div class="col-md-7"><input class="form-control" name="q" value="{{ search }}" placeholder="Search child or course"></div>
-    <div class="col-md-3"><select class="form-select" name="status"><option value="">All statuses</option><option value="PENDING" {% if status_filter == "PENDING" %}selected{% endif %}>Pending</option><option value="RECEIPT_SUBMITTED" {% if status_filter == "RECEIPT_SUBMITTED" %}selected{% endif %}>Receipt submitted</option><option value="PAID" {% if status_filter == "PAID" %}selected{% endif %}>Paid</option><option value="COVERED_BY_ADVANCE" {% if status_filter == "COVERED_BY_ADVANCE" %}selected{% endif %}>Covered by advance</option></select></div>
-    <div class="col-md-2"><button class="btn btn-primary w-100">Filter</button></div>
-  </form></div>
-  <div class="table-responsive"><table class="table table-hover fee-table mb-0">
-    <thead><tr><th>Child</th><th>Course</th><th>Teacher</th><th>Session fee</th><th>Available advance</th><th>Latest month</th><th>Latest status</th><th></th></tr></thead>
-    <tbody>
-    {% for row in report_rows %}
-      {% with mapping=row.mapping cycle=row.cycle %}
-      <tr>
-        <td class="fw-semibold">{{ mapping.student }}</td><td>{{ mapping.subject }}</td><td>{{ mapping.teacher }}</td>
-        <td>₹{{ mapping.fee_per_session|default:"0.00" }}</td><td>₹{{ row.advance_balance|floatformat:2 }}</td>
-        <td>{% if cycle %}{{ cycle.start_date|date:"M Y" }}{% else %}Not generated{% endif %}</td>
-        <td>
-          {% if cycle and cycle.statement %}
-            {# Payment settlement outcome takes priority over workflow status. #}
-            {% if cycle.statement.net_payable <= 0 %}
-              <span class="badge text-bg-success">Covered by Advance</span>
-            {% elif cycle.statement.payment.status == "PAID" %}
-              <span class="badge text-bg-success">Paid</span>
-            {% elif cycle.statement.payment.status == "RECEIPT_SUBMITTED" %}
-              <span class="badge text-bg-warning">Receipt submitted</span>
-            {% elif cycle.statement.payment.status == "REJECTED" %}
-              <span class="badge text-bg-danger">Receipt rejected</span>
-            {% elif cycle.statement.status == "NOTIFIED" %}
-              <span class="badge text-bg-info">Shared</span>
-            {% elif cycle.statement.status == "APPROVED" %}
-              <span class="badge text-bg-primary">Approved / Scheduled</span>
-            {% elif cycle.statement.status == "DRAFT" %}
-              <span class="badge text-bg-warning">Draft</span>
-            {% endif %}
-          {% else %}<span class="text-muted">No statement</span>{% endif %}
-        </td>
-        <td><a class="btn btn-sm btn-outline-primary" href="{% url 'billing:mapping_fee_form' mapping.pk %}">Manage profile</a></td>
-      </tr>
-      {% endwith %}
-    {% empty %}<tr><td colspan="8" class="text-center text-muted py-5">No active student-course enrolments found.</td></tr>{% endfor %}
-    </tbody>
-  </table></div>
+  <div class="fee-toolbar">
+    <form method="get" class="row g-2 align-items-end">
+      <div class="col-md-6">
+        <label class="form-label small fw-semibold" for="feeStudentSearch">Search and select child</label>
+        <input class="form-control" id="feeStudentSearch" name="child_search" list="feeStudentOptions" placeholder="Type child name or admission number" autocomplete="off" value="{% if selected_student %}{{ selected_student.first_name }} {{ selected_student.last_name }} ({{ selected_student.student_code }}){% endif %}" required>
+        <datalist id="feeStudentOptions">{% for child in children %}<option value="{{ child.first_name }} {{ child.last_name }} ({{ child.student_code }})"></option>{% endfor %}</datalist>
+        <input type="hidden" id="feeStudent" name="student" value="{{ selected_student_id }}">
+      </div>
+      <div class="col-md-4">
+        <label class="form-label small fw-semibold" for="feeMonth">Billing month</label>
+        <input type="month" id="feeMonth" name="month" class="form-control" value="{{ month_filter }}">
+      </div>
+      <div class="col-md-2 d-grid"><button class="btn btn-primary">Show Bills</button></div>
+    </form>
+  </div>
 </div>
+
+{% if selected_student %}
+  <div class="fee-surface mb-4">
+    <div class="p-3 border-bottom">
+      <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+        <div>
+          <h5 class="mb-1 fw-semibold">Monthly billing · {{ selected_student.first_name }} {{ selected_student.last_name }}</h5>
+          <span class="fee-month-chip"><span aria-hidden="true">●</span> {{ month_label }}</span>
+        </div>
+        <span class="fee-help">Generated bills and courses still awaiting bill generation are shown together.</span>
+      </div>
+    </div>
+    <div class="table-responsive">
+      <table class="table table-hover fee-table">
+        <thead><tr><th>Course</th><th>Teacher</th><th>Bill period</th><th>Amount / Fee</th><th>Status</th><th>Action</th></tr></thead>
+        <tbody>
+        {% for cycle in cycles %}
+          <tr>
+            <td class="fw-semibold">{{ cycle.academic_mapping.subject }}</td>
+            <td>{{ cycle.academic_mapping.teacher }}</td>
+            <td>{{ cycle.start_date|date:"d M Y" }} – {{ cycle.end_date|date:"d M Y" }}</td>
+            <td>{% if cycle.statement %}₹{{ cycle.statement.net_payable|floatformat:2 }}{% else %}—{% endif %}</td>
+            <td>
+              {% if not cycle.statement %}<span class="badge text-bg-secondary">Bill not calculated</span>
+              {% elif cycle.statement.net_payable <= 0 %}<span class="badge text-bg-success">Covered by advance</span>
+              {% elif cycle.statement.payment.status == "PAID" %}<span class="badge text-bg-success">Paid</span>
+              {% elif cycle.statement.payment.status == "RECEIPT_SUBMITTED" %}<span class="badge text-bg-warning">Payment submitted</span>
+              {% elif cycle.statement.payment.status == "REJECTED" %}<span class="badge text-bg-danger">Payment rejected</span>
+              {% elif cycle.statement.status == "NOTIFIED" %}<span class="badge text-bg-info">Shared · unpaid</span>
+              {% elif cycle.statement.status == "APPROVED" %}<span class="badge text-bg-primary">Approved · awaiting share</span>
+              {% elif cycle.statement.status == "DRAFT" %}<span class="badge text-bg-warning">Draft · review required</span>
+              {% else %}<span class="badge text-bg-secondary">{{ cycle.get_status_display }}</span>{% endif %}
+            </td>
+            <td><a class="btn btn-sm btn-outline-primary" href="{% url 'billing:cycle_detail' cycle.pk %}">View bill</a></td>
+          </tr>
+        {% endfor %}
+        {% for row in report_rows %}
+          {% with mapping=row.mapping %}
+          <tr>
+            <td class="fw-semibold">{{ mapping.subject }}</td>
+            <td>{{ mapping.teacher }}</td>
+            <td>{{ month_label }}</td>
+            <td>₹{{ mapping.fee_per_session|default:"0.00" }} <span class="text-muted small">/ session</span></td>
+            <td><span class="badge text-bg-warning">Pending generation</span></td>
+            <td><a class="btn btn-sm btn-primary" href="{% url 'billing:mapping_fee_form' mapping.pk %}">Generate bill</a></td>
+          </tr>
+          {% endwith %}
+        {% endfor %}
+        {% if not cycles and not report_rows %}
+          <tr><td colspan="6" class="fee-empty">No active courses or bills found for this child in {{ month_label }}.</td></tr>
+        {% endif %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+{% else %}
+  <div class="fee-surface text-center p-4 mb-4">
+    <h5 class="fw-semibold mb-1">Select a child to continue</h5>
+    <p class="text-muted mb-0">Choose a child above to see their monthly bills and any courses that still need a bill.</p>
+  </div>
+{% endif %}
+
 <div class="fee-surface p-3">
   <details>
-    <summary class="fw-semibold">Parent payment instructions</summary>
+    <summary class="fw-semibold" style="cursor:pointer">Parent payment instructions</summary>
     <form method="post" enctype="multipart/form-data" class="row g-3 mt-2">{% csrf_token %}<input type="hidden" name="form_type" value="payment_instructions">
       <div class="col-md-4"><label class="form-label">Account holder</label><input name="account_name" class="form-control" value="{{ instructions.account_name }}"></div>
       <div class="col-md-4"><label class="form-label">Bank name</label><input name="bank_name" class="form-control" value="{{ instructions.bank_name }}"></div>
@@ -74,4 +111,26 @@
     </form>
   </details>
 </div>
+<script>
+(function () {
+  const search = document.getElementById('feeStudentSearch');
+  const hidden = document.getElementById('feeStudent');
+  const form = search && search.closest('form');
+  if (!search || !hidden || !form) return;
+  const options = Array.from(document.querySelectorAll('#feeStudentOptions option')).map(o => o.value);
+  const childIds = [{% for child in children %}'{{ child.pk }}'{% if not forloop.last %},{% endif %}{% endfor %}];
+  function syncStudent() {
+    const typed = search.value.trim().toLocaleLowerCase();
+    const index = options.findIndex(value => value.toLocaleLowerCase() === typed);
+    hidden.value = index >= 0 ? (childIds[index] || '') : '';
+    search.setCustomValidity(index >= 0 ? '' : 'Please choose a child from the suggestions.');
+    return Boolean(hidden.value);
+  }
+  search.addEventListener('input', syncStudent);
+  search.addEventListener('change', syncStudent);
+  form.addEventListener('submit', function (event) {
+    if (!syncStudent()) { event.preventDefault(); search.reportValidity(); }
+  });
+})();
+</script>
 {% endblock %}

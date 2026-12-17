@@ -8,17 +8,12 @@ class SubjectForm(forms.ModelForm):
     class Meta:
         model = Subject
         fields = [
-            "subject_code",
             "subject_name",
             "description",
             "is_active",
         ]
 
         widgets = {
-            "subject_code": forms.TextInput(attrs={
-                "class": "form-control",
-                "placeholder": "Example: MATH01",
-            }),
 
             "subject_name": forms.TextInput(attrs={
                 "class": "form-control",
@@ -36,22 +31,6 @@ class SubjectForm(forms.ModelForm):
             }),
         }
 
-    def clean_subject_code(self):
-        code = self.cleaned_data["subject_code"].strip().upper()
-
-        qs = Subject.objects.filter(
-            subject_code__iexact=code
-        )
-
-        if self.instance.pk:
-            qs = qs.exclude(pk=self.instance.pk)
-
-        if qs.exists():
-            raise forms.ValidationError(
-                "This subject code already exists."
-            )
-
-        return code
 
     def clean_subject_name(self):
         name = self.cleaned_data["subject_name"].strip()

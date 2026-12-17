@@ -1,5 +1,6 @@
 
 from decimal import Decimal, InvalidOperation
+from datetime import datetime
 
 from django.contrib import messages
 from django.core.exceptions import ValidationError
@@ -36,7 +37,7 @@ from apps.billing.services import (
     approve_fee_statement,
     available_advance,
 )
-from apps.students.models import StudentSubjectTeacher
+from apps.students.models import Student, StudentSubjectTeacher
 
 
 @role_required("ADMIN")
@@ -54,93 +55,67 @@ def billing_cycle_list(request):
         instructions.save()
         messages.success(request, "Parent payment instructions saved.")
         return redirect("billing:cycle_list")
-    cycles = (
-        BillingCycle.objects.select_related(
-            "academic_mapping__student",
-            "academic_mapping__subject",
-            "academic_mapping__teacher__user",
-        )
-        .order_by("start_date", "created_at")
-    )
-    search = request.GET.get("q", "").strip()
-    status_filter = request.GET.get("status", "")
-    if search:
-        from django.db.models import Q
-        cycles = cycles.filter(
-            Q(academic_mapping__student__first_name__icontains=search)
-            | Q(academic_mapping__student__last_name__icontains=search)
-            | Q(academic_mapping__subject__subject_name__icontains=search)
-        )
-    if status_filter == "PAID":
-        cycles = cycles.filter(statement__payment__status=FeePaymentStatus.PAID)
-    elif status_filter == "RECEIPT_SUBMITTED":
-        cycles = cycles.filter(statement__payment__status=FeePaymentStatus.RECEIPT_SUBMITTED)
-    elif status_filter == "COVERED_BY_ADVANCE":
-        cycles = cycles.filter(statement__net_payable__lte=0)
-    elif status_filter == "PENDING":
-        cycles = cycles.filter(
-            statement__status__in=(FeeStatementStatus.APPROVED, FeeStatementStatus.NOTIFIED)
-        ).exclude(statement__payment__status=FeePaymentStatus.PAID).exclude(
-            statement__payment__status=FeePaymentStatus.RECEIPT_SUBMITTED
-        )
 
-    mappings = (
-        StudentSubjectTeacher.objects.filter(is_active=True)
-        .select_related("student", "subject", "teacher__user")
-        .order_by("student__first_name", "subject__subject_name")
-    )
+    current_month = timezone.localdate().strftime("%Y-%m")
+    month_filter = request.GET.get("month", current_month).strip()
+    try:
+        selected_month = datetime.strptime(month_filter, "%Y-%m").date()
+    except ValueError:
+        month_filter = current_month
+        selected_month = timezone.localdate().replace(day=1)
 
+    children = Student.objects.filter(
+        is_active=True,
+        academic_mappings__is_active=True,
+    ).distinct().order_by("first_name", "last_name")
+    selected_student_id = request.GET.get("student", "").strip()
+    selected_student = children.filter(pk=selected_student_id).first() if selected_student_id.isdigit() else None
+
+    cycles = BillingCycle.objects.none()
     report_rows = []
-    for mapping in mappings:
-        latest_cycle = mapping.billing_cycles.select_related("statement__payment").order_by("-created_at").first()
-        if search and search.lower() not in str(mapping.student).lower() and search.lower() not in str(mapping.subject).lower():
-            continue
-        latest_statement = getattr(latest_cycle, "statement", None) if latest_cycle else None
-        payment_status = getattr(getattr(latest_statement, "payment", None), "status", "") if latest_statement else ""
-        if status_filter == "PAID" and payment_status != FeePaymentStatus.PAID:
-            continue
-        if status_filter == "RECEIPT_SUBMITTED" and payment_status != FeePaymentStatus.RECEIPT_SUBMITTED:
-            continue
-        if status_filter == "COVERED_BY_ADVANCE" and (
-            not latest_statement or latest_statement.net_payable > 0
-        ):
-            continue
-        if status_filter == "PENDING" and (
-            not latest_statement
-            or latest_statement.status not in (FeeStatementStatus.APPROVED, FeeStatementStatus.NOTIFIED)
-            or payment_status in (FeePaymentStatus.PAID, FeePaymentStatus.RECEIPT_SUBMITTED)
-        ):
-            continue
-        report_rows.append({
-            "mapping": mapping,
-            "cycle": latest_cycle,
-            "advance_balance": AdvanceLedger.get_balance(mapping),
-        })
+    if selected_student:
+        cycles = (
+            BillingCycle.objects.filter(
+                academic_mapping__student=selected_student,
+                start_date__year=selected_month.year,
+                start_date__month=selected_month.month,
+            )
+            .select_related(
+                "academic_mapping__student",
+                "academic_mapping__subject",
+                "academic_mapping__teacher__user",
+                "statement__payment",
+            )
+            .order_by("academic_mapping__subject__subject_name", "-created_at")
+        )
+
+        mappings = (
+            StudentSubjectTeacher.objects.filter(student=selected_student, is_active=True)
+            .select_related("student", "subject", "teacher__user")
+            .order_by("subject__subject_name")
+        )
+        for mapping in mappings:
+            already_created = mapping.billing_cycles.filter(
+                start_date__year=selected_month.year,
+                start_date__month=selected_month.month,
+            ).exists()
+            if not already_created:
+                report_rows.append({
+                    "mapping": mapping,
+                    "advance_balance": AdvanceLedger.get_balance(mapping),
+                })
 
     context = {
+        "children": children,
+        "selected_student": selected_student,
+        "selected_student_id": str(selected_student.pk) if selected_student else "",
         "cycles": cycles,
         "report_rows": report_rows,
-        "mappings": mappings,
-        "search": search,
-        "status_filter": status_filter,
+        "month_filter": month_filter,
+        "month_label": selected_month.strftime("%B %Y"),
         "instructions": instructions,
-        "paid_count": sum(
-            1 for row in report_rows
-            if getattr(getattr(row.get("cycle"), "statement", None), "payment", None)
-            and row["cycle"].statement.payment.status == FeePaymentStatus.PAID
-        ),
-        "receipt_count": sum(
-            1 for row in report_rows
-            if getattr(getattr(row.get("cycle"), "statement", None), "payment", None)
-            and row["cycle"].statement.payment.status == FeePaymentStatus.RECEIPT_SUBMITTED
-        ),
     }
-
-    return render(
-        request,
-        "admin_portal/billing/cycle_list.html",
-        context,
-    )
+    return render(request, "admin_portal/billing/cycle_list.html", context)
 
 
 @role_required("ADMIN")
