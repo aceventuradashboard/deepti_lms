@@ -1,0 +1,24 @@
+{% extends "admin_base.html" %}
+{% block title %}Fee Management{% endblock %}
+{% block page_title %}Fee Management{% endblock %}
+{% block page_subtitle %}<p class="page-subtitle">Select a child to view subject-wise fees, monthly bills and payments.</p>{% endblock %}
+{% block content %}
+<div class="container-fluid px-0">
+  <div class="card border-0 shadow-sm mb-3"><div class="card-body">
+    <form method="get" class="row g-2 align-items-center">
+      <div class="col-md-9"><input class="form-control" name="q" value="{{ q }}" placeholder="Search child name or student ID"></div>
+      <div class="col-md-3 d-grid"><button class="btn btn-primary">Search children</button></div>
+    </form>
+  </div></div>
+  <div class="card border-0 shadow-sm"><div class="card-header bg-white py-3"><strong>Children</strong><span class="text-muted small ms-2">{{ students|length }} records</span></div>
+    <div class="list-group list-group-flush">
+      {% for student in students %}
+      <a href="{% url 'billing:student_detail' student.pk %}" class="list-group-item list-group-item-action py-3 d-flex justify-content-between align-items-center">
+        <div><div class="fw-semibold">{{ student.first_name }} {{ student.last_name }}</div><div class="small text-muted">{{ student.student_code }} · {{ student.subject_count }} subject assignment{{ student.subject_count|pluralize }}</div></div>
+        <span class="btn btn-sm btn-outline-primary">View fees</span>
+      </a>
+      {% empty %}<div class="p-4 text-center text-muted">No active children found.</div>{% endfor %}
+    </div>
+  </div>
+</div>
+{% endblock %}

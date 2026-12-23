@@ -1,12 +1,296 @@
 {% extends "admin_base.html" %}
 {% block title %}Report Management{% endblock %}
 {% block page_title %}Report Management{% endblock %}
-{% block page_subtitle %}<p class="page-subtitle">Review fee collection, student activity and teacher workload.</p>{% endblock %}
+{% block page_subtitle %}<p class="page-subtitle">View class activity, student assignments and fee collection in one report.</p>{% endblock %}
 {% block content %}
-<style>.report-card{display:block;height:100%;padding:22px;border:1px solid #e6ebf1;border-radius:15px;background:#fff;text-decoration:none;color:#243247;transition:.15s}.report-card:hover{border-color:#a7bfdc;box-shadow:0 8px 24px rgba(20,50,90,.07);color:#243247;transform:translateY(-2px)}.report-icon{width:46px;height:46px;border-radius:12px;background:#edf4ff;color:#245b9b;display:grid;place-items:center;font-size:21px;margin-bottom:15px}.report-card p{font-size:13px;color:#64748b;margin:7px 0 0}</style>
-<div class="row g-3">
-  <div class="col-md-4"><a class="report-card" href="{% url 'accounts:admin_fee_report' %}"><div class="report-icon"><i class="bi bi-wallet2"></i></div><h5 class="fw-bold">Fee Report</h5><p>View monthly fee statements, parent receipts, pending payments and confirmed collections.</p><span class="small fw-semibold text-primary d-inline-block mt-3">Open fee report →</span></a></div>
-  <div class="col-md-4"><a class="report-card" href="{% url 'accounts:admin_student_report' %}"><div class="report-icon"><i class="bi bi-mortarboard"></i></div><h5 class="fw-bold">Student Report</h5><p>View each enrolled student's monthly timetable, teacher, scheduled classes and attendance.</p><span class="small fw-semibold text-primary d-inline-block mt-3">Open student report →</span></a></div>
-  <div class="col-md-4"><a class="report-card" href="{% url 'accounts:admin_teacher_report' %}"><div class="report-icon"><i class="bi bi-calendar-week"></i></div><h5 class="fw-bold">Teacher Report</h5><p>Review daily teacher availability, free time slots and monthly teaching workload.</p><span class="small fw-semibold text-primary d-inline-block mt-3">Open teacher report →</span></a></div>
+<style>
+.report-wrap{display:grid;gap:16px;color:#243247}
+.report-panel{background:#fff;border:1px solid #e5eaf0;border-radius:12px;overflow:hidden}
+.report-panel-head{padding:15px 18px;border-bottom:1px solid #edf1f5;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.report-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.report-kpi{background:#fff;border:1px solid #e5eaf0;border-radius:11px;padding:15px 17px}
+.report-kpi small{display:block;color:#64748b;font-size:12px;margin-bottom:5px}.report-kpi strong{font-size:23px;font-weight:700}
+.report-table{margin:0;white-space:nowrap}.report-table th{font-size:11px;text-transform:uppercase;letter-spacing:.035em;color:#64748b;background:#f7f9fb;padding:12px}.report-table td{font-size:12px;padding:11px 12px;vertical-align:middle}
+.report-muted{font-size:12px;color:#64748b}
+.report-filter-label{font-size:12px;font-weight:600;margin-bottom:6px}
+.report-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.report-view{border:0;background:#edf4ff;color:#1e5aa5;border-radius:7px;padding:6px 10px;font-size:12px;font-weight:600}
+.report-view:hover{background:#dceaff}
+@media(max-width:767px){.report-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:420px){.report-kpis{grid-template-columns:1fr}}
+</style>
+
+<div class="report-wrap">
+  <section class="report-panel p-3">
+    <form method="get" id="reportFilterForm" class="row g-3 align-items-end">
+      <div class="col-12 col-sm-6 col-lg-2">
+        <label class="report-filter-label" for="reportMonth">Report month</label>
+        <input id="reportMonth" class="form-control" type="month" name="month" value="{{ month_value }}">
+      </div>
+      <div class="col-12 col-sm-6 col-lg-3">
+        <label class="report-filter-label" for="reportStudent">Student</label>
+        <select id="reportStudent" class="form-select" name="student">
+          <option value="">All students</option>
+          {% for student in student_options %}
+          <option value="{{ student.pk }}" {% if selected_student == student.pk %}selected{% endif %}>{{ student.first_name }} {{ student.last_name }} · {{ student.student_code }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-12 col-sm-6 col-lg-2">
+        <label class="report-filter-label" for="reportTeacher">Assigned teacher</label>
+        <select id="reportTeacher" class="form-select" name="teacher">
+          <option value="">All assigned teachers</option>
+        </select>
+      </div>
+      <div class="col-12 col-sm-6 col-lg-2">
+        <label class="report-filter-label" for="reportSubject">Assigned subject</label>
+        <select id="reportSubject" class="form-select" name="subject">
+          <option value="">All assigned subjects</option>
+        </select>
+      </div>
+      <div class="col-6 col-lg-1">
+        <label class="report-filter-label" for="reportAttendance">Attendance</label>
+        <select id="reportAttendance" class="form-select" name="attendance">
+          <option value="">All</option>
+          <option value="PRESENT" {% if attendance_filter == "PRESENT" %}selected{% endif %}>Present</option>
+          <option value="ABSENT" {% if attendance_filter == "ABSENT" %}selected{% endif %}>Absent</option>
+          <option value="NOT_MARKED" {% if attendance_filter == "NOT_MARKED" %}selected{% endif %}>Not marked</option>
+        </select>
+      </div>
+      <div class="col-6 col-lg-2">
+        <label class="report-filter-label" for="reportSession">Class status</label>
+        <select id="reportSession" class="form-select" name="session_status">
+          <option value="">All statuses</option>
+          <option value="COMPLETED" {% if session_filter == "COMPLETED" %}selected{% endif %}>Completed</option>
+          <option value="STARTED" {% if session_filter == "STARTED" %}selected{% endif %}>In progress</option>
+          <option value="SCHEDULED" {% if session_filter == "SCHEDULED" %}selected{% endif %}>Scheduled</option>
+          <option value="CANCELLED" {% if session_filter == "CANCELLED" %}selected{% endif %}>Cancelled</option>
+          <option value="MISSED" {% if session_filter == "MISSED" %}selected{% endif %}>Missed</option>
+        </select>
+      </div>
+      <div class="col-12 report-actions">
+        <button type="submit" class="btn btn-primary">Apply filters</button>
+        <a class="btn btn-light border" href="{% url 'accounts:report_management' %}">Reset</a>
+        <button type="submit" name="export" value="csv" class="btn btn-outline-success ms-lg-auto">
+          <i class="bi bi-download me-1"></i> Download full report (CSV)
+        </button>
+      </div>
+    </form>
+    {{ filter_map|json_script:"report-filter-map" }}
+  </section>
+
+  <section>
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+      <div><h6 class="fw-bold mb-1">{{ month_label }} · Report summary</h6><div class="report-muted">Numbers reflect the filters selected above.</div></div>
+      <span class="badge text-bg-light border">{{ session_count }} matching classes</span>
+    </div>
+    <div class="report-kpis">
+      <div class="report-kpi"><small>Classes found</small><strong>{{ session_count }}</strong></div>
+      <div class="report-kpi"><small>Completed classes</small><strong>{{ completed_count }}</strong></div>
+      <div class="report-kpi"><small>Students present</small><strong class="text-success">{{ present_count }}</strong></div>
+      <div class="report-kpi"><small>Students absent</small><strong class="text-warning">{{ absent_count }}</strong></div>
+    </div>
+  </section>
+
+  <section class="report-panel">
+    <div class="report-panel-head">
+      <div><h6 class="fw-bold mb-1">1. Class activity</h6><div class="report-muted">One row per scheduled class. Select View to inspect its complete record.</div></div>
+      <span class="report-muted">{{ session_count }} class records</span>
+    </div>
+    <div class="table-responsive">
+      <table class="table table-hover report-table">
+        <thead><tr><th>Date</th><th>Student</th><th>Subject</th><th>Teacher</th><th>Scheduled time</th><th>Actual time in</th><th>Actual time out</th><th>Attendance</th><th>Class status</th><th>Details</th></tr></thead>
+        <tbody>
+          {% for r in session_rows %}
+          <tr>
+            <td>{{ r.date|date:"d M Y" }}</td>
+            <td><strong>{{ r.student }}</strong><div class="report-muted">{{ r.student_code }}</div></td>
+            <td>{{ r.subject }}</td><td>{{ r.teacher }}</td>
+            <td>{{ r.scheduled_start|time:"h:i A" }} – {{ r.scheduled_end|time:"h:i A" }}</td>
+            <td>{% if r.time_in %}{{ r.time_in|date:"h:i A" }}{% else %}<span class="text-muted">Not recorded</span>{% endif %}</td>
+            <td>{% if r.time_out %}{{ r.time_out|date:"h:i A" }}{% else %}<span class="text-muted">Not recorded</span>{% endif %}</td>
+            <td>{% if r.attendance_status == "PRESENT" %}<span class="badge text-bg-success">Present</span>{% elif r.attendance_status == "ABSENT" %}<span class="badge text-bg-warning">Absent</span>{% else %}<span class="badge text-bg-secondary">Not marked</span>{% endif %}</td>
+            <td>{{ r.session_status }}</td>
+            <td><button type="button" class="report-view" data-report-detail
+              data-date="{{ r.date|date:'d M Y' }}" data-student="{{ r.student|escape }}" data-code="{{ r.student_code|escape }}"
+              data-subject="{{ r.subject|escape }}" data-teacher="{{ r.teacher|escape }}"
+              data-scheduled="{{ r.scheduled_start|time:'h:i A' }} – {{ r.scheduled_end|time:'h:i A' }}"
+              data-time-in="{% if r.time_in %}{{ r.time_in|date:'d M Y, h:i A' }}{% else %}Not recorded{% endif %}"
+              data-time-out="{% if r.time_out %}{{ r.time_out|date:'d M Y, h:i A' }}{% else %}Not recorded{% endif %}"
+              data-duration="{% if r.duration != None %}{{ r.duration }} minutes{% else %}Not available{% endif %}"
+              data-attendance="{{ r.attendance_status|escape }}" data-marked-by="{{ r.attendance_marked_by|default:'Not recorded'|escape }}"
+              data-marked-at="{% if r.attendance_marked_at %}{{ r.attendance_marked_at|date:'d M Y, h:i A' }}{% else %}Not recorded{% endif %}"
+              data-class-status="{{ r.session_status|escape }}"
+              data-fee="{% if r.session_fee != None %}₹{{ r.session_fee|floatformat:2 }}{% elif r.fee_rate != None %}₹{{ r.fee_rate|floatformat:2 }} per class (configured rate){% else %}Not configured{% endif %}"
+              data-payment="{{ r.payment_status|escape }}">View details</button></td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="10" class="text-center text-muted py-5">No class records found. Change the month or filters and try again.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="report-panel">
+    <div class="report-panel-head"><div><h6 class="fw-bold mb-1">2. Student subject & teacher assignments</h6><div class="report-muted">Current active assignments matching the selected student, teacher and subject.</div></div><span class="report-muted">{{ assignment_rows|length }} assignments</span></div>
+    <div class="table-responsive"><table class="table table-hover report-table">
+      <thead><tr><th>Student</th><th>Admission ID</th><th>Subject</th><th>Assigned teacher</th><th>Assigned date</th><th>Fee per class</th><th>Billing threshold</th><th>Enrollment advance</th></tr></thead>
+      <tbody>{% for m in assignment_rows %}<tr><td>{{ m.student }}</td><td>{{ m.student.student_code }}</td><td>{{ m.subject }}</td><td>{{ m.teacher }}</td><td>{{ m.assigned_at|date:"d M Y" }}</td><td>{% if m.fee_per_session != None %}₹{{ m.fee_per_session|floatformat:2 }}{% else %}Not set{% endif %}</td><td>{{ m.billing_threshold_sessions|default:"—" }}</td><td>₹{{ m.enrollment_advance_amount|floatformat:2 }}</td></tr>{% empty %}<tr><td colspan="8" class="text-center text-muted py-4">No active assignments match these filters.</td></tr>{% endfor %}</tbody>
+    </table></div>
+  </section>
+
+  <section class="report-panel">
+    <div class="report-panel-head"><div><h6 class="fw-bold mb-1">3. Fees & payments</h6><div class="report-muted">Fee statements whose billing period overlaps {{ month_label }}.</div></div></div>
+    <div class="p-3 border-bottom">
+      <div class="row g-3">
+        <div class="col-4"><div class="report-muted">Total billed</div><strong>₹{{ fee_billed|floatformat:2 }}</strong></div>
+        <div class="col-4"><div class="report-muted">Collected</div><strong class="text-success">₹{{ fee_collected|floatformat:2 }}</strong></div>
+        <div class="col-4"><div class="report-muted">Outstanding*</div><strong class="text-warning">₹{{ fee_outstanding|floatformat:2 }}</strong></div>
+      </div>
+      <div class="report-muted mt-2">*Outstanding is calculated as billed minus payments marked paid in these statements.</div>
+    </div>
+    <div class="table-responsive"><table class="table table-hover report-table">
+      <thead><tr><th>Student</th><th>Subject</th><th>Teacher</th><th>Billing period</th><th>Gross fee</th><th>Advance used</th><th>Net payable</th><th>Statement</th><th>Payment</th></tr></thead>
+      <tbody>{% for r in fee_rows %}<tr><td>{{ r.student }}</td><td>{{ r.subject }}</td><td>{{ r.teacher }}</td><td>{{ r.cycle.start_date|date:"d M Y" }} – {{ r.cycle.end_date|date:"d M Y" }}</td><td>₹{{ r.gross|floatformat:2 }}</td><td>₹{{ r.advance|floatformat:2 }}</td><td class="fw-semibold">₹{{ r.net|floatformat:2 }}</td><td>{{ r.statement_status }}</td><td>{{ r.payment_status }}</td></tr>{% empty %}<tr><td colspan="9" class="text-center text-muted py-4">No fee statements found for this period and selection.</td></tr>{% endfor %}</tbody>
+    </table></div>
+  </section>
 </div>
+
+<dialog id="classDetailDialog" style="border:0;border-radius:14px;padding:0;width:min(620px,calc(100% - 28px));box-shadow:0 20px 70px rgba(15,23,42,.25)">
+  <div class="d-flex align-items-center justify-content-between p-3 border-bottom">
+    <div><h6 class="fw-bold mb-1">Class record details</h6><div class="report-muted">Complete information saved for this class.</div></div>
+    <button type="button" class="btn-close" id="closeClassDetails" aria-label="Close"></button>
+  </div>
+  <div class="p-3">
+    <div class="row g-3" id="classDetailFields">
+      <div class="col-sm-6"><div class="report-muted">Date</div><strong data-field="date">—</strong></div>
+      <div class="col-sm-6"><div class="report-muted">Class status</div><strong data-field="classStatus">—</strong></div>
+      <div class="col-sm-6"><div class="report-muted">Student</div><strong data-field="student">—</strong><div class="report-muted" data-field="code"></div></div>
+      <div class="col-sm-6"><div class="report-muted">Subject</div><strong data-field="subject">—</strong></div>
+      <div class="col-sm-6"><div class="report-muted">Assigned teacher</div><strong data-field="teacher">—</strong></div>
+      <div class="col-sm-6"><div class="report-muted">Scheduled time</div><strong data-field="scheduled">—</strong></div>
+      <div class="col-sm-6"><div class="report-muted">Actual time in</div><strong data-field="timeIn">—</strong></div>
+      <div class="col-sm-6"><div class="report-muted">Actual time out</div><strong data-field="timeOut">—</strong></div>
+      <div class="col-sm-6"><div class="report-muted">Actual duration</div><strong data-field="duration">—</strong></div>
+      <div class="col-sm-6"><div class="report-muted">Attendance</div><strong data-field="attendance">—</strong></div>
+      <div class="col-sm-6"><div class="report-muted">Attendance marked by</div><strong data-field="markedBy">—</strong></div>
+      <div class="col-sm-6"><div class="report-muted">Attendance marked at</div><strong data-field="markedAt">—</strong></div>
+      <div class="col-sm-6"><div class="report-muted">Session fee / configured rate</div><strong data-field="fee">—</strong></div>
+      <div class="col-sm-6"><div class="report-muted">Payment status</div><strong data-field="payment">—</strong></div>
+    </div>
+  </div>
+  <div class="p-3 border-top text-end"><button type="button" class="btn btn-light border" id="closeClassDetailsBottom">Close</button></div>
+</dialog>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  const filterRows = JSON.parse(document.getElementById("report-filter-map").textContent || "[]");
+  const studentSelect = document.getElementById("reportStudent");
+  const teacherSelect = document.getElementById("reportTeacher");
+  const subjectSelect = document.getElementById("reportSubject");
+  const selectedTeacher = "{{ selected_teacher|escapejs }}";
+  const selectedSubject = "{{ selected_subject|escapejs }}";
+
+  function fillSelect(select, firstLabel, items, selectedValue) {
+    select.innerHTML = "";
+    const first = document.createElement("option");
+    first.value = "";
+    first.textContent = firstLabel;
+    select.appendChild(first);
+    items.forEach(function (item) {
+      const option = document.createElement("option");
+      option.value = item.id;
+      option.textContent = item.name;
+      if (String(item.id) === String(selectedValue)) option.selected = true;
+      select.appendChild(option);
+    });
+  }
+
+  function refreshAssignmentFilters() {
+    const sid = studentSelect.value;
+    const tid = teacherSelect.value;
+    let relevant = filterRows.filter(row => !sid || String(row.student_id) === sid);
+    const teachers = [];
+    const subjects = [];
+    const teacherSeen = new Set();
+    const subjectSeen = new Set();
+    relevant.forEach(function (row) {
+      if (!teacherSeen.has(String(row.teacher_id))) {
+        teacherSeen.add(String(row.teacher_id));
+        teachers.push({id: row.teacher_id, name: row.teacher_name});
+      }
+    });
+    relevant.filter(row => !tid || String(row.teacher_id) === tid).forEach(function (row) {
+      if (!subjectSeen.has(String(row.subject_id))) {
+        subjectSeen.add(String(row.subject_id));
+        subjects.push({id: row.subject_id, name: row.subject_name});
+      }
+    });
+    const keepTeacher = teachers.some(item => String(item.id) === String(teacherSelect.value)) ? teacherSelect.value : "";
+    fillSelect(teacherSelect, "All assigned teachers", teachers, keepTeacher);
+    const validSubjects = filterRows.filter(row => (!sid || String(row.student_id) === sid) && (!teacherSelect.value || String(row.teacher_id) === teacherSelect.value));
+    const finalSubjects = [];
+    const seen = new Set();
+    validSubjects.forEach(row => {
+      if (!seen.has(String(row.subject_id))) {
+        seen.add(String(row.subject_id));
+        finalSubjects.push({id: row.subject_id, name: row.subject_name});
+      }
+    });
+    const keepSubject = finalSubjects.some(item => String(item.id) === String(subjectSelect.value)) ? subjectSelect.value : "";
+    fillSelect(subjectSelect, "All assigned subjects", finalSubjects, keepSubject);
+  }
+
+  studentSelect.addEventListener("change", function () {
+    fillSelect(teacherSelect, "All assigned teachers", [], "");
+    fillSelect(subjectSelect, "All assigned subjects", [], "");
+    refreshAssignmentFilters();
+  });
+  teacherSelect.addEventListener("change", function () {
+    const current = teacherSelect.value;
+    const sid = studentSelect.value;
+    const rows = filterRows.filter(row => (!sid || String(row.student_id) === sid) && (!current || String(row.teacher_id) === current));
+    const subjects = [];
+    const seen = new Set();
+    rows.forEach(row => {
+      if (!seen.has(String(row.subject_id))) {
+        seen.add(String(row.subject_id));
+        subjects.push({id: row.subject_id, name: row.subject_name});
+      }
+    });
+    fillSelect(subjectSelect, "All assigned subjects", subjects, "");
+  });
+
+  // Initialize dependent choices while preserving current query-string selections.
+  fillSelect(teacherSelect, "All assigned teachers", [], "");
+  fillSelect(subjectSelect, "All assigned subjects", [], "");
+  refreshAssignmentFilters();
+  if (selectedTeacher) {
+    teacherSelect.value = selectedTeacher;
+    teacherSelect.dispatchEvent(new Event("change"));
+    if (selectedSubject) subjectSelect.value = selectedSubject;
+  }
+
+  const dialog = document.getElementById("classDetailDialog");
+  const fields = {
+    date:"date", student:"student", code:"code", subject:"subject", teacher:"teacher",
+    scheduled:"scheduled", timeIn:"time-in", timeOut:"time-out", duration:"duration",
+    attendance:"attendance", markedBy:"marked-by", markedAt:"marked-at",
+    classStatus:"class-status", fee:"fee", payment:"payment"
+  };
+  document.querySelectorAll("[data-report-detail]").forEach(function (button) {
+    button.addEventListener("click", function () {
+      Object.entries(fields).forEach(function ([field, attr]) {
+        const target = dialog.querySelector('[data-field="' + field + '"]');
+        target.textContent = button.dataset[attr] || "—";
+      });
+      dialog.showModal();
+    });
+  });
+  function closeDialog() { if (dialog.open) dialog.close(); }
+  document.getElementById("closeClassDetails").addEventListener("click", closeDialog);
+  document.getElementById("closeClassDetailsBottom").addEventListener("click", closeDialog);
+});
+</script>
 {% endblock %}

@@ -44,6 +44,7 @@ import {
     let room = null;
     let connected = false;
     let leaving = false;
+    let sessionStatusPoll = null;
 
     let micEnabled = false;
     let cameraEnabled = false;
@@ -789,6 +790,49 @@ import {
         }
     }
 
+    async function handleTeacherEndedClass(redirectUrl) {
+        if (leaving) return;
+        leaving = true;
+        if (sessionStatusPoll) {
+            clearInterval(sessionStatusPoll);
+            sessionStatusPoll = null;
+        }
+        setControlsEnabled(false);
+        setConnectionStatus("Class ended by teacher", "disconnected");
+        setStageMessage("The teacher has ended this class. Returning to your dashboard...");
+
+        if (presenceJoined && !presenceLeaveSent) {
+            const saved = await recordPresence("leave");
+            if (saved) presenceLeaveSent = true;
+        }
+        if (room) {
+            try { await room.disconnect(); }
+            catch (error) { console.warn("Classroom disconnect:", error); }
+        }
+        connected = false;
+        clearAllVideoTiles();
+        window.location.replace(redirectUrl || "/parent-portal/");
+    }
+
+    async function checkClassSessionStatus() {
+        if (leaving || !config.sessionStatusUrl) return;
+        try {
+            const response = await fetch(config.sessionStatusUrl, {
+                credentials: "same-origin",
+                headers: { "Accept": "application/json" },
+                cache: "no-store",
+            });
+            if (!response.ok) return;
+            const data = await response.json();
+            if (data.success && data.ended) {
+                await handleTeacherEndedClass(data.redirect_url);
+            }
+        } catch (error) {
+            // Temporary polling/network failures should not eject a student.
+            console.debug("Could not refresh classroom status:", error);
+        }
+    }
+
     // -----------------------------------------
     // JOIN CLASSROOM
     // -----------------------------------------
@@ -841,6 +885,11 @@ import {
             connected = true;
             presenceLeaveSent = false;
             presenceJoined = await recordPresence("join");
+            if (!config.isTeacher && !config.isAdmin) {
+                if (sessionStatusPoll) clearInterval(sessionStatusPoll);
+                sessionStatusPoll = setInterval(checkClassSessionStatus, 2000);
+                checkClassSessionStatus();
+            }
             if (!presenceJoined) {
                 showToast("Connected, but attendance entry could not be saved. Please notify the administrator.");
             }
@@ -976,6 +1025,7 @@ import {
         if (config.isTeacher) { openTeacherEndFlow(); return; }
         if (leaving) return;
         leaving = true;
+        if (sessionStatusPoll) { clearInterval(sessionStatusPoll); sessionStatusPoll = null; }
         setControlsEnabled(false);
         if (presenceJoined && !presenceLeaveSent) {
             const saved = await recordPresence("leave");

@@ -1,3 +1,4 @@
+import logging
 
 import os
 
@@ -18,6 +19,7 @@ from apps.attendance.models import (
 from apps.meetings.models import TeacherRoom
 from apps.meetings.services.livekit_service import (
     create_session_room,
+    end_session_room,
     LiveKitConfigurationError,
     LiveKitServiceError,
 )
@@ -27,6 +29,8 @@ from apps.scheduling.models import (
     ClassSessionStatus,
 )
 from apps.teachers.models import Teacher
+
+logger = logging.getLogger(__name__)
 
 
 class TeacherSessionActionView(TeacherRequiredMixin, View):
@@ -164,6 +168,7 @@ class CompleteClassView(TeacherSessionActionView):
                 )
 
             completed_at = timezone.now()
+            room_name = session.livekit_room_name
             # A student who remains connected is closed at the same
             # authoritative completion timestamp.
             from apps.meetings.models import SessionParticipantLog
@@ -183,6 +188,18 @@ class CompleteClassView(TeacherSessionActionView):
             session.status = ClassSessionStatus.COMPLETED
             session.completed_at = completed_at
             session.save(update_fields=["status", "completed_at", "updated_at"])
+
+        # Delete the LiveKit room after the database transaction commits.
+        # LiveKit disconnects every remaining participant; student clients
+        # also poll Django's session status as a reliable fallback.
+        if room_name:
+            try:
+                end_session_room(room_name)
+            except Exception:
+                logger.exception(
+                    "Class %s completed, but its LiveKit room could not be deleted.",
+                    session.pk,
+                )
 
         return JsonResponse({"success": True, "redirect_url": reverse("accounts:teacher_dashboard")})
 

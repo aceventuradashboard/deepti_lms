@@ -1,0 +1,20 @@
+{% extends "admin_base.html" %}
+{% block title %}Child Fee Overview{% endblock %}
+{% block page_title %}{{ student.first_name }} {{ student.last_name }}{% endblock %}
+{% block page_subtitle %}<p class="page-subtitle">{{ student.student_code }} · Select a subject to open its fee account.</p>{% endblock %}
+{% block content %}
+<div class="container-fluid px-0">
+  <div class="d-flex justify-content-between align-items-center mb-3"><a href="{% url 'billing:student_list' %}" class="btn btn-light border btn-sm">← All children</a></div>
+  <div class="row g-3">
+  {% for account in subject_accounts %}{% with mapping=account.mapping %}
+    <div class="col-xl-6">
+      <div class="card border-0 shadow-sm h-100"><div class="card-body">
+        <div class="d-flex justify-content-between align-items-start"><div><div class="text-muted small text-uppercase">Subject</div><h5 class="mb-1">{{ mapping.subject.subject_name }}</h5><div class="small text-muted">Teacher: {{ mapping.teacher.user.get_full_name|default:mapping.teacher.user.email }}</div></div><span class="badge text-bg-light">{{ account.cycles|length }} billing period{{ account.cycles|length|pluralize }}</span></div>
+        <hr><div class="row g-3"><div class="col-4"><div class="small text-muted">Per session</div><div class="fw-semibold">₹{{ mapping.fee_per_session|default:"0.00" }}</div></div><div class="col-4"><div class="small text-muted">Advance left</div><div class="fw-semibold">₹{{ account.advance_balance|floatformat:2 }}</div></div><div class="col-4"><div class="small text-muted">Total paid</div><div class="fw-semibold text-success">₹{{ account.paid_total|floatformat:2 }}</div></div></div>
+        <div class="d-flex justify-content-between align-items-center mt-4"><span class="small text-muted">Outstanding: <strong class="text-dark">₹{{ account.outstanding|floatformat:2 }}</strong></span><a class="btn btn-primary btn-sm" href="{% url 'billing:subject_account' mapping.pk %}">Open fee account</a></div>
+      </div></div>
+    </div>
+  {% endwith %}{% empty %}<div class="col-12"><div class="alert alert-light border">No active subject assignments found for this child.</div></div>{% endfor %}
+  </div>
+</div>
+{% endblock %}

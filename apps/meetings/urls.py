@@ -11,6 +11,7 @@ from apps.meetings.views.participant_views import (
     ParticipantTokenView,
     ParticipantPresenceView,
     SessionParticipantSummaryView,
+    ClassroomSessionStatusView,
 )
 from apps.meetings.views.webhook_views import LiveKitWebhookView
 
@@ -60,5 +61,10 @@ urlpatterns = [
         "session/<int:session_id>/participant-summary/",
         SessionParticipantSummaryView.as_view(),
         name="participant_summary",
+    ),
+    path(
+        "session/<int:session_id>/status/",
+        ClassroomSessionStatusView.as_view(),
+        name="classroom_session_status",
     ),
 ]

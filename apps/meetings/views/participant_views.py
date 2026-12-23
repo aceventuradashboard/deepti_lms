@@ -5,6 +5,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from django.conf import settings
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404
+from django.urls import reverse
 from django.utils import timezone
 from django.views import View
 
@@ -380,3 +381,33 @@ class ParticipantPresenceView(RoleRequiredMixin, View):
             open_log.close(timezone.now())
 
         return JsonResponse({"success": True, "event": "leave", "closed": bool(open_log)})
+
+
+class ClassroomSessionStatusView(RoleRequiredMixin, View):
+    """Allow a connected student to detect when the teacher ends class."""
+
+    allowed_roles = (UserRole.ADMIN, UserRole.TEACHER, UserRole.PARENT)
+    http_method_names = ["get"]
+
+    def get(self, request, session_id):
+        session = get_object_or_404(get_session_queryset(), pk=session_id)
+        participant = get_participant_details(request, session)
+        if participant is None:
+            return JsonResponse({"success": False}, status=403)
+
+        return JsonResponse({
+            "success": True,
+            "status": session.status,
+            "ended": session.status in (
+                ClassSessionStatus.COMPLETED,
+                ClassSessionStatus.CANCELLED,
+                ClassSessionStatus.MISSED,
+            ),
+            "redirect_url": (
+                reverse("accounts:parent_dashboard")
+                if request.user.role == UserRole.PARENT
+                else reverse("accounts:teacher_dashboard")
+                if request.user.role == UserRole.TEACHER
+                else reverse("accounts:admin_dashboard")
+            ),
+        })

@@ -6,6 +6,9 @@ from apps.billing.views import billing_views
 app_name = "billing"
 
 urlpatterns = [
+    path("admin/fees/children/", billing_views.fee_student_list, name="student_list"),
+    path("admin/fees/children/<int:student_pk>/", billing_views.fee_student_detail, name="student_detail"),
+    path("admin/fees/subject/<int:mapping_pk>/", billing_views.fee_subject_account, name="subject_account"),
     path("receipt/<int:pk>/", billing_views.view_fee_receipt, name="receipt_view"),
     path("receipt/generated/<int:pk>/", billing_views.generated_fee_receipt, name="generated_receipt_view"),
     path("parent/fees/<int:pk>/phonepe/", billing_views.parent_start_phonepe_payment, name="phonepe_start"),
@@ -16,7 +19,7 @@ urlpatterns = [
     path("parent/fees/<int:pk>/receipt/", billing_views.parent_submit_fee_receipt, name="parent_fee_receipt"),
     path(
         "admin/fees/",
-        billing_views.billing_cycle_list,
+        billing_views.fee_student_list,
         name="cycle_list",
     ),
     path("admin/fees/student/<int:mapping_pk>/", billing_views.mapping_fee_form, name="mapping_fee_form"),

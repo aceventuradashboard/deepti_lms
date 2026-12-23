@@ -172,3 +172,32 @@ def create_session_room(session, teacher, created_by=None):
         session.livekit_room_name = room_name
         session.save(update_fields=["livekit_room_name", "updated_at"])
     return room_name
+
+
+async def delete_remote_room(room_name):
+    """Delete a LiveKit room and disconnect every participant in it."""
+    api_url, api_key, api_secret = get_livekit_config()
+
+    async with api.LiveKitAPI(
+        url=api_url,
+        api_key=api_key,
+        api_secret=api_secret,
+    ) as livekit_api:
+        await livekit_api.room.delete_room(
+            api.DeleteRoomRequest(room=room_name)
+        )
+
+
+def end_session_room(room_name):
+    """Force-disconnect all participants from a completed class room."""
+    if not room_name:
+        return
+
+    try:
+        async_to_sync(delete_remote_room)(room_name)
+    except Exception as exc:
+        # Completion is persisted in Django first. The classroom status
+        # endpoint remains the fallback if LiveKit room deletion fails.
+        raise LiveKitServiceError(
+            "The class was completed, but LiveKit could not close the room."
+        ) from exc

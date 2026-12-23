@@ -1,0 +1,73 @@
+{% extends "admin_base.html" %}
+{% block title %}Subject Fee Account{% endblock %}
+{% block page_title %}{{ mapping.student.first_name }} {{ mapping.student.last_name }} · {{ mapping.subject.subject_name }}{% endblock %}
+{% block page_subtitle %}<p class="page-subtitle">Monthly billing history and advance ledger for this subject assignment.</p>{% endblock %}
+{% block content %}
+<div class="container-fluid px-0">
+  <div class="d-flex gap-2 mb-3"><a class="btn btn-light border btn-sm" href="{% url 'billing:student_detail' mapping.student_id %}">← Child overview</a></div>
+  <div class="row g-3 mb-3">
+    <div class="col-md-3"><div class="card border-0 shadow-sm"><div class="card-body py-2 px-3"><div class="small text-muted">Fee per attended session</div><div class="fs-5 fw-bold">₹{{ mapping.fee_per_session|floatformat:2 }}</div></div></div></div>
+    <div class="col-md-3"><div class="card border-0 shadow-sm"><div class="card-body py-2 px-3"><div class="small text-muted">Advance received</div><div class="fs-5 fw-bold">₹{{ advance_credits|floatformat:2 }}</div></div></div></div>
+    <div class="col-md-3"><div class="card border-0 shadow-sm"><div class="card-body py-2 px-3"><div class="small text-muted">Advance used</div><div class="fs-5 fw-bold">₹{{ advance_debits|floatformat:2 }}</div></div></div></div>
+    <div class="col-md-3"><div class="card border-0 shadow-sm"><div class="card-body py-2 px-3"><div class="small text-muted">Remaining advance</div><div class="fs-5 fw-bold text-success">₹{{ advance_balance|floatformat:2 }}</div></div></div></div>
+  </div>
+  <div class="card border-0 shadow-sm mb-3"><div class="card-header bg-white py-3"><strong>Monthly bill history</strong></div><div class="table-responsive"><table class="table align-middle mb-0"><thead class="table-light"><tr><th>Billing period</th><th>Attended</th><th>Gross</th><th>Advance</th><th>Payable</th><th>Status</th><th></th></tr></thead><tbody>
+    {% for cycle in cycles %}<tr><td class="fw-semibold">{{ cycle.start_date|date:"M Y" }}<div class="small text-muted">{{ cycle.start_date|date:"d M" }} – {{ cycle.end_date|date:"d M Y" }}</div></td>
+      {% if cycle.statement %}<td>{{ cycle.present_count }}</td><td>₹{{ cycle.statement.gross_amount|floatformat:2 }}</td><td>₹{{ cycle.statement.advance_applied|floatformat:2 }}</td><td class="fw-semibold">₹{{ cycle.statement.net_payable|floatformat:2 }}</td>
+      <td>{% if cycle.is_paid %}<span class="badge text-bg-success">Paid</span>{% elif cycle.statement.net_payable == 0 %}<span class="badge text-bg-info">Covered by advance</span>{% elif cycle.receipt_submitted %}<span class="badge text-bg-warning">Receipt submitted</span>{% elif cycle.statement.status == "NOTIFIED" or cycle.statement.status == "APPROVED" %}<span class="badge text-bg-primary">Sent / pending</span>{% else %}<span class="badge text-bg-secondary">Bill created</span>{% endif %}</td>
+      {% else %}<td colspan="4" class="text-muted">Bill not generated</td><td><span class="badge text-bg-light">Period created</span></td>{% endif %}
+      <td class="text-end">{% if cycle.statement %}<a class="btn btn-sm btn-outline-primary" href="{% url 'billing:cycle_detail' cycle.pk %}">View bill</a>{% else %}<a class="btn btn-sm btn-outline-primary" href="{% url 'billing:cycle_detail' cycle.pk %}">Generate bill</a>{% endif %}</td></tr>
+    {% empty %}<tr><td colspan="7" class="text-center text-muted py-4">No billing periods created yet.</td></tr>{% endfor %}
+  </tbody></table></div></div>
+
+  <div class="d-flex justify-content-end align-items-center mt-3 mb-3">
+    <button type="button" class="btn btn-primary btn-sm px-3" id="toggleCreateBill" aria-expanded="false" aria-controls="createBillPanel">
+      <span class="me-1">＋</span> Create bill
+    </button>
+  </div>
+  <div id="createBillPanel" class="border rounded-3 bg-white p-3 mb-3" hidden>
+    <div class="d-flex justify-content-between align-items-center mb-2">
+      <div>
+        <div class="fw-semibold">Create monthly bill</div>
+        <div class="small text-muted">Choose the month and parent notification date.</div>
+      </div>
+      <button type="button" class="btn-close" id="closeCreateBill" aria-label="Close"></button>
+    </div>
+    <form method="post" action="{% url 'billing:cycle_create' %}" class="row g-2 align-items-end">
+      {% csrf_token %}
+      <input type="hidden" name="academic_mapping" value="{{ mapping.pk }}">
+      <input type="hidden" name="form_type" value="create_cycle">
+      <div class="col-md-5">
+        <label class="form-label small fw-semibold mb-1">Billing month</label>
+        <input type="month" name="month" class="form-control form-control-sm" required>
+      </div>
+      <div class="col-md-5">
+        <label class="form-label small fw-semibold mb-1">Notify parent on</label>
+        <input type="date" name="notification_date" class="form-control form-control-sm" required>
+      </div>
+      <div class="col-md-2 d-grid">
+        <button class="btn btn-primary btn-sm">Create bill</button>
+      </div>
+    </form>
+    <div class="small text-muted mt-2">A bill can only be created once for the same subject and month. The amount is calculated from saved attendance.</div>
+  </div>
+  <script>
+  (function () {
+    const panel = document.getElementById("createBillPanel");
+    const toggle = document.getElementById("toggleCreateBill");
+    const close = document.getElementById("closeCreateBill");
+    if (!panel || !toggle) return;
+    function setOpen(open) {
+      panel.hidden = !open;
+      toggle.setAttribute("aria-expanded", String(open));
+      toggle.innerHTML = open ? "Close" : '<span class="me-1">＋</span> Create bill';
+      if (open) panel.querySelector('input[name="month"]')?.focus();
+    }
+    toggle.addEventListener("click", () => setOpen(panel.hidden));
+    close?.addEventListener("click", () => setOpen(false));
+  })();
+  </script>
+
+  <div class="card border-0 shadow-sm"><div class="card-header bg-white py-3"><strong>Advance ledger</strong></div><div class="table-responsive"><table class="table table-sm mb-0"><thead class="table-light"><tr><th>Date</th><th>Entry</th><th>Reference / notes</th><th class="text-end">Amount</th></tr></thead><tbody>{% for entry in ledger %}<tr><td>{{ entry.transaction_date|date:"d M Y" }}</td><td>{{ entry.get_entry_type_display }} · {{ entry.get_source_display }}</td><td>{{ entry.notes|default:entry.reference|default:"—" }}</td><td class="text-end">{% if entry.entry_type == "CREDIT" %}+{% else %}−{% endif %}₹{{ entry.amount|floatformat:2 }}</td></tr>{% empty %}<tr><td colspan="4" class="text-center text-muted py-3">No advance ledger entries.</td></tr>{% endfor %}</tbody></table></div></div>
+</div>
+{% endblock %}

@@ -349,6 +349,7 @@
         isAdmin: {{ is_admin_classroom|yesno:"true,false" }},
         isTeacher: {{ is_teacher_classroom|yesno:"true,false" }},
         participantSummaryUrl: "{% url 'meetings:participant_summary' session.id %}",
+        sessionStatusUrl: "{% url 'meetings:classroom_session_status' session.id %}",
         presenceUrl: "{% url 'meetings:participant_presence' session.id %}",
         completeUrl: "{% url 'attendance:complete_class' session.id %}"
     };

@@ -1,136 +1,149 @@
 {% extends "admin_base.html" %}
 {% block title %}Fee Management{% endblock %}
 {% block page_title %}Fee Management{% endblock %}
-{% block page_subtitle %}<p class="page-subtitle">Select a child and billing month to review existing bills or generate any missing bills.</p>{% endblock %}
+{% block page_subtitle %}<p class="page-subtitle">Manage monthly bills, approvals and collections from one place.</p>{% endblock %}
 {% block content %}
 {% if messages %}{% for message in messages %}<div class="alert alert-{{ message.tags }} alert-dismissible fade show">{{ message }}<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>{% endfor %}{% endif %}
+
 <style>
-.fee-surface{background:#fff;border:1px solid #e3eaf1;border-radius:13px;overflow:hidden}
+.fee-page{display:grid;gap:16px}
+.fee-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:#fff;border:1px solid #e5eaf0;border-radius:12px;overflow:hidden}
+.fee-summary-item{padding:16px 18px;min-width:0}
+.fee-summary-item+.fee-summary-item{border-left:1px solid #edf0f4}
+.fee-summary-label{font-size:12px;color:#64748b;margin-bottom:6px}
+.fee-summary-value{font-size:23px;line-height:1.2;font-weight:700;color:#172033}
+.fee-summary-value.success{color:#16804a}.fee-summary-value.warning{color:#a16207}
+.fee-panel{background:#fff;border:1px solid #e5eaf0;border-radius:12px;overflow:hidden}
+.fee-toolbar{padding:16px}
 .fee-table{margin:0}
-.fee-table th{font-size:10px;text-transform:uppercase;letter-spacing:.045em;color:#64748b;white-space:nowrap;background:#f6f8fb;padding:11px 14px}
-.fee-table td{vertical-align:middle;padding:12px 14px;font-size:13px}
-.fee-toolbar{padding:14px 16px}
-.fee-toolbar .form-label{margin-bottom:5px}
-.fee-month-chip{display:inline-flex;align-items:center;gap:6px;background:#e8f7ee;color:#167345;border:1px solid #c8ebd5;border-radius:999px;padding:5px 11px;font-size:12px;font-weight:700}
-.fee-help{font-size:12px;color:#64748b}
-.fee-empty{padding:22px!important;text-align:center;color:#64748b}
-@media(max-width:767.98px){.fee-toolbar .row{row-gap:10px}}
+.fee-table th{font-size:10px;text-transform:uppercase;letter-spacing:.05em;color:#64748b;white-space:nowrap;background:#f7f9fb;padding:12px 14px;border-bottom:1px solid #e9edf2}
+.fee-table td{vertical-align:middle;padding:13px 14px;font-size:13px}
+.fee-student{font-weight:650;color:#172033}.fee-subtext{font-size:11px;color:#778397;margin-top:3px}
+.fee-empty{padding:36px 18px!important;text-align:center;color:#64748b}
+.fee-status{font-size:11px;font-weight:650;padding:5px 9px;border-radius:20px;white-space:nowrap}
+.fee-tabs{display:flex;gap:6px;flex-wrap:wrap}
+.fee-tabs a{font-size:12px;text-decoration:none;border:1px solid #e2e8f0;border-radius:20px;padding:6px 11px;color:#475569;background:#fff}
+.fee-tabs a.active{background:#eaf2ff;border-color:#bfd4fa;color:#1d4ed8;font-weight:700}
+.fee-settings summary{cursor:pointer;font-weight:650;color:#334155}
+@media(max-width:767px){.fee-summary{grid-template-columns:repeat(3,minmax(0,1fr))}.fee-summary-item+.fee-summary-item{border-left:1px solid #edf0f4}.fee-summary-item:nth-child(3){border-top:0}} 
+@media(max-width:520px){.fee-summary{grid-template-columns:1fr}.fee-summary-item+.fee-summary-item{border-left:0;border-top:1px solid #edf0f4}}
 </style>
 
-<div class="fee-surface mb-4">
-  <div class="fee-toolbar">
-    <form method="get" class="row g-2 align-items-end">
-      <div class="col-md-6">
-        <label class="form-label small fw-semibold" for="feeStudentSearch">Search and select child</label>
-        <input class="form-control" id="feeStudentSearch" name="child_search" list="feeStudentOptions" placeholder="Type child name or admission number" autocomplete="off" value="{% if selected_student %}{{ selected_student.first_name }} {{ selected_student.last_name }} ({{ selected_student.student_code }}){% endif %}" required>
-        <datalist id="feeStudentOptions">{% for child in children %}<option value="{{ child.first_name }} {{ child.last_name }} ({{ child.student_code }})"></option>{% endfor %}</datalist>
-        <input type="hidden" id="feeStudent" name="student" value="{{ selected_student_id }}">
-      </div>
-      <div class="col-md-4">
-        <label class="form-label small fw-semibold" for="feeMonth">Billing month</label>
-        <input type="month" id="feeMonth" name="month" class="form-control" value="{{ month_filter }}">
-      </div>
-      <div class="col-md-2 d-grid"><button class="btn btn-primary">Show Bills</button></div>
-    </form>
-  </div>
-</div>
-
-{% if selected_student %}
-  <div class="fee-surface mb-4">
-    <div class="p-3 border-bottom">
-      <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
-        <div>
-          <h5 class="mb-1 fw-semibold">Monthly billing · {{ selected_student.first_name }} {{ selected_student.last_name }}</h5>
-          <span class="fee-month-chip"><span aria-hidden="true">●</span> {{ month_label }}</span>
+<div class="fee-page">
+  <section class="fee-panel">
+    <div class="fee-toolbar">
+      <form method="get" class="row g-2 align-items-end">
+        <div class="col-lg-5 col-md-5">
+          <label class="form-label small fw-semibold" for="feeSearch">Search student or course</label>
+          <input class="form-control" id="feeSearch" name="q" value="{{ search_query }}" placeholder="Student name, admission number or course">
         </div>
-        <span class="fee-help">Generated bills and courses still awaiting bill generation are shown together.</span>
+        <div class="col-lg-3 col-md-3">
+          <label class="form-label small fw-semibold" for="feeMonth">Billing month</label>
+          <input type="month" id="feeMonth" name="month" class="form-control" value="{{ month_filter }}">
+        </div>
+        <div class="col-lg-2 col-md-2">
+          <label class="form-label small fw-semibold" for="feeStatus">Status</label>
+          <select id="feeStatus" name="status" class="form-select">
+            <option value="" {% if not status_filter %}selected{% endif %}>All statuses</option>
+            <option value="DRAFT" {% if status_filter == "DRAFT" %}selected{% endif %}>Drafts · needs approval</option>
+            <option value="APPROVED" {% if status_filter == "APPROVED" %}selected{% endif %}>Approved</option>
+            <option value="SHARED" {% if status_filter == "SHARED" %}selected{% endif %}>Shared</option>
+            <option value="UNPAID" {% if status_filter == "UNPAID" %}selected{% endif %}>Unpaid</option>
+            <option value="PAYMENT_REVIEW" {% if status_filter == "PAYMENT_REVIEW" %}selected{% endif %}>Manual payment verification</option>
+            <option value="PAID" {% if status_filter == "PAID" %}selected{% endif %}>Paid</option>
+          </select>
+        </div>
+        <div class="col-lg-2 col-md-2 d-flex gap-2">
+          <button class="btn btn-primary flex-grow-1">Apply</button>
+          <a class="btn btn-light border" href="{% url 'billing:cycle_list' %}?month={{ month_filter }}" title="Clear search and status">Clear</a>
+        </div>
+      </form>
+      <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mt-3">
+        <div class="fee-tabs">
+          <a href="?month={{ month_filter }}" class="{% if not status_filter %}active{% endif %}">All</a>
+          <a href="?month={{ month_filter }}&status=DRAFT" class="{% if status_filter == 'DRAFT' %}active{% endif %}">Drafts · needs approval</a>
+          <a href="?month={{ month_filter }}&status=UNPAID" class="{% if status_filter == 'UNPAID' %}active{% endif %}">Unpaid</a>
+          <a href="?month={{ month_filter }}&status=PAYMENT_REVIEW" class="{% if status_filter == 'PAYMENT_REVIEW' %}active{% endif %}">Manual payment verification</a>
+          <a href="?month={{ month_filter }}&status=PAID" class="{% if status_filter == 'PAID' %}active{% endif %}">Paid</a>
+        </div>
+        <span class="small text-muted">{{ month_label }} · {{ cycles|length }} record{{ cycles|length|pluralize }}</span>
       </div>
     </div>
+
     <div class="table-responsive">
       <table class="table table-hover fee-table">
-        <thead><tr><th>Course</th><th>Teacher</th><th>Bill period</th><th>Amount / Fee</th><th>Status</th><th>Action</th></tr></thead>
+        <thead><tr><th>Student</th><th>Course / Teacher</th><th>Billing period</th><th>Amount due</th><th>Status</th><th class="text-end">Action</th></tr></thead>
         <tbody>
         {% for cycle in cycles %}
           <tr>
-            <td class="fw-semibold">{{ cycle.academic_mapping.subject }}</td>
-            <td>{{ cycle.academic_mapping.teacher }}</td>
-            <td>{{ cycle.start_date|date:"d M Y" }} – {{ cycle.end_date|date:"d M Y" }}</td>
-            <td>{% if cycle.statement %}₹{{ cycle.statement.net_payable|floatformat:2 }}{% else %}—{% endif %}</td>
+            <td><div class="fee-student">{{ cycle.academic_mapping.student.first_name }} {{ cycle.academic_mapping.student.last_name }}</div><div class="fee-subtext">{{ cycle.academic_mapping.student.student_code|default:"" }}</div></td>
+            <td><div class="fw-semibold">{{ cycle.academic_mapping.subject }}</div><div class="fee-subtext">{{ cycle.academic_mapping.teacher }}</div></td>
+            <td>{{ cycle.start_date|date:"d M" }} – {{ cycle.end_date|date:"d M Y" }}</td>
+            <td class="fw-semibold">{% if cycle.statement %}₹{{ cycle.statement.net_payable|floatformat:2 }}{% else %}<span class="text-muted">Not generated</span>{% endif %}</td>
             <td>
-              {% if not cycle.statement %}<span class="badge text-bg-secondary">Bill not calculated</span>
-              {% elif cycle.statement.net_payable <= 0 %}<span class="badge text-bg-success">Covered by advance</span>
-              {% elif cycle.statement.payment.status == "PAID" %}<span class="badge text-bg-success">Paid</span>
-              {% elif cycle.statement.payment.status == "RECEIPT_SUBMITTED" %}<span class="badge text-bg-warning">Payment submitted</span>
-              {% elif cycle.statement.payment.status == "REJECTED" %}<span class="badge text-bg-danger">Payment rejected</span>
-              {% elif cycle.statement.status == "NOTIFIED" %}<span class="badge text-bg-info">Shared · unpaid</span>
-              {% elif cycle.statement.status == "APPROVED" %}<span class="badge text-bg-primary">Approved · awaiting share</span>
-              {% elif cycle.statement.status == "DRAFT" %}<span class="badge text-bg-warning">Draft · review required</span>
-              {% else %}<span class="badge text-bg-secondary">{{ cycle.get_status_display }}</span>{% endif %}
+              {% if not cycle.statement %}<span class="badge text-bg-secondary fee-status">Bill not generated</span>
+              {% elif cycle.statement.net_payable <= 0 %}<span class="badge text-bg-success fee-status">Covered by advance</span>
+              {% elif cycle.statement.payment.status == "PAID" %}<span class="badge text-bg-success fee-status">Paid</span>
+              {% elif cycle.statement.payment.status == "RECEIPT_SUBMITTED" %}<span class="badge text-bg-warning fee-status">Receipt submitted · manual verification</span>
+              {% elif cycle.statement.payment.status == "REJECTED" %}<span class="badge text-bg-danger fee-status">Receipt rejected</span>
+              {% elif cycle.statement.status == "NOTIFIED" %}<span class="badge text-bg-info fee-status">Sent to parent · unpaid</span>
+              {% elif cycle.statement.status == "APPROVED" %}<span class="badge text-bg-primary fee-status">Approved · awaiting sharing</span>
+              {% elif cycle.statement.status == "DRAFT" %}<span class="badge text-bg-warning fee-status">Draft · needs approval</span>
+              {% else %}<span class="badge text-bg-secondary fee-status">{{ cycle.get_status_display }}</span>{% endif %}
             </td>
-            <td><a class="btn btn-sm btn-outline-primary" href="{% url 'billing:cycle_detail' cycle.pk %}">View bill</a></td>
+            <td class="text-end">
+              <a class="btn btn-sm btn-outline-primary" href="{% url 'billing:cycle_detail' cycle.pk %}">
+                {% if not cycle.statement %}Generate bill
+                {% elif cycle.statement.payment.status == "RECEIPT_SUBMITTED" %}Verify offline payment
+                {% elif cycle.statement.payment.status == "PAID" %}View receipt
+                {% elif cycle.statement.status == "DRAFT" %}Review draft
+                {% else %}View bill{% endif %}
+              </a>
+            </td>
           </tr>
         {% endfor %}
-        {% for row in report_rows %}
-          {% with mapping=row.mapping %}
-          <tr>
-            <td class="fw-semibold">{{ mapping.subject }}</td>
-            <td>{{ mapping.teacher }}</td>
-            <td>{{ month_label }}</td>
-            <td>₹{{ mapping.fee_per_session|default:"0.00" }} <span class="text-muted small">/ session</span></td>
-            <td><span class="badge text-bg-warning">Pending generation</span></td>
-            <td><a class="btn btn-sm btn-primary" href="{% url 'billing:mapping_fee_form' mapping.pk %}">Generate bill</a></td>
-          </tr>
-          {% endwith %}
-        {% endfor %}
-        {% if not cycles and not report_rows %}
-          <tr><td colspan="6" class="fee-empty">No active courses or bills found for this child in {{ month_label }}.</td></tr>
+        {% if not status_filter %}
+          {% for mapping in pending_mappings %}
+            <tr>
+              <td><div class="fee-student">{{ mapping.student.first_name }} {{ mapping.student.last_name }}</div><div class="fee-subtext">{{ mapping.student.student_code|default:"" }}</div></td>
+              <td><div class="fw-semibold">{{ mapping.subject }}</div><div class="fee-subtext">{{ mapping.teacher }}</div></td>
+              <td>{{ month_label }}</td>
+              <td class="text-muted">Calculated from attendance</td>
+              <td><span class="badge text-bg-secondary fee-status">Not generated</span></td>
+              <td class="text-end">
+                <form method="post" class="d-inline">{% csrf_token %}
+                  <input type="hidden" name="form_type" value="create_cycle">
+                  <input type="hidden" name="academic_mapping" value="{{ mapping.pk }}">
+                  <input type="hidden" name="month" value="{{ month_filter }}">
+                  <input type="hidden" name="notification_date" value="{{ month_end|date:'Y-m-d' }}">
+                  <button class="btn btn-sm btn-primary">Generate bill</button>
+                </form>
+              </td>
+            </tr>
+          {% endfor %}
+        {% endif %}
+        {% if not cycles and not pending_mappings %}
+          <tr><td colspan="6" class="fee-empty"><div class="fw-semibold mb-1">No fee records found</div><div class="small">Try another month or clear the search and status filters.</div></td></tr>
         {% endif %}
         </tbody>
       </table>
     </div>
-  </div>
-{% else %}
-  <div class="fee-surface text-center p-4 mb-4">
-    <h5 class="fw-semibold mb-1">Select a child to continue</h5>
-    <p class="text-muted mb-0">Choose a child above to see their monthly bills and any courses that still need a bill.</p>
-  </div>
-{% endif %}
+  </section>
 
-<div class="fee-surface p-3">
-  <details>
-    <summary class="fw-semibold" style="cursor:pointer">Parent payment instructions</summary>
-    <form method="post" enctype="multipart/form-data" class="row g-3 mt-2">{% csrf_token %}<input type="hidden" name="form_type" value="payment_instructions">
-      <div class="col-md-4"><label class="form-label">Account holder</label><input name="account_name" class="form-control" value="{{ instructions.account_name }}"></div>
-      <div class="col-md-4"><label class="form-label">Bank name</label><input name="bank_name" class="form-control" value="{{ instructions.bank_name }}"></div>
-      <div class="col-md-4"><label class="form-label">Account number</label><input name="account_number" class="form-control" value="{{ instructions.account_number }}"></div>
-      <div class="col-md-4"><label class="form-label">IFSC</label><input name="ifsc_code" class="form-control" value="{{ instructions.ifsc_code }}"></div>
-      <div class="col-md-4"><label class="form-label">Branch</label><input name="branch" class="form-control" value="{{ instructions.branch }}"></div>
-      <div class="col-md-4"><label class="form-label">UPI ID</label><input name="upi_id" class="form-control" value="{{ instructions.upi_id }}"></div>
-      <div class="col-md-6"><label class="form-label">QR code</label><input type="file" name="qr_code" class="form-control" accept="image/*"></div>
-      <div class="col-12"><button class="btn btn-outline-primary">Save payment instructions</button></div>
-    </form>
-  </details>
+  <section class="fee-panel p-3 fee-settings">
+    <details>
+      <summary>Payment instructions for parents <span class="text-muted fw-normal small">· Settings</span></summary>
+      <form method="post" enctype="multipart/form-data" class="row g-3 mt-2">{% csrf_token %}<input type="hidden" name="form_type" value="payment_instructions">
+        <div class="col-md-4"><label class="form-label">Account holder</label><input name="account_name" class="form-control" value="{{ instructions.account_name }}"></div>
+        <div class="col-md-4"><label class="form-label">Bank name</label><input name="bank_name" class="form-control" value="{{ instructions.bank_name }}"></div>
+        <div class="col-md-4"><label class="form-label">Account number</label><input name="account_number" class="form-control" value="{{ instructions.account_number }}"></div>
+        <div class="col-md-4"><label class="form-label">IFSC</label><input name="ifsc_code" class="form-control" value="{{ instructions.ifsc_code }}"></div>
+        <div class="col-md-4"><label class="form-label">Branch</label><input name="branch" class="form-control" value="{{ instructions.branch }}"></div>
+        <div class="col-md-4"><label class="form-label">UPI ID</label><input name="upi_id" class="form-control" value="{{ instructions.upi_id }}"></div>
+        <div class="col-md-6"><label class="form-label">QR code</label><input type="file" name="qr_code" class="form-control" accept="image/*"></div>
+        <div class="col-12"><button class="btn btn-outline-primary">Save payment instructions</button></div>
+      </form>
+    </details>
+  </section>
 </div>
-<script>
-(function () {
-  const search = document.getElementById('feeStudentSearch');
-  const hidden = document.getElementById('feeStudent');
-  const form = search && search.closest('form');
-  if (!search || !hidden || !form) return;
-  const options = Array.from(document.querySelectorAll('#feeStudentOptions option')).map(o => o.value);
-  const childIds = [{% for child in children %}'{{ child.pk }}'{% if not forloop.last %},{% endif %}{% endfor %}];
-  function syncStudent() {
-    const typed = search.value.trim().toLocaleLowerCase();
-    const index = options.findIndex(value => value.toLocaleLowerCase() === typed);
-    hidden.value = index >= 0 ? (childIds[index] || '') : '';
-    search.setCustomValidity(index >= 0 ? '' : 'Please choose a child from the suggestions.');
-    return Boolean(hidden.value);
-  }
-  search.addEventListener('input', syncStudent);
-  search.addEventListener('change', syncStudent);
-  form.addEventListener('submit', function (event) {
-    if (!syncStudent()) { event.preventDefault(); search.reportValidity(); }
-  });
-})();
-</script>
 {% endblock %}
